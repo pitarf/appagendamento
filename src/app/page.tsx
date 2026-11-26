@@ -37,7 +37,7 @@ export default async function HomePage() {
 
       <main>
         <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-8 md:grid-cols-[1.2fr_0.8fr] md:pt-16">
-          <div>
+          <div className="enter">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Agenda para quem cuida</p>
             <h1 className="mt-3 max-w-xl font-serif text-5xl leading-[1.05] tracking-tight md:text-6xl">O horário marcado uma vez. O Pix no seu nome.</h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -57,7 +57,7 @@ export default async function HomePage() {
             <ul className="mt-4 space-y-3">
               {professionals.map((professional) => (
                 <li key={professional.id}>
-                  <Link href={`/p/${professional.slug}`} className="flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 hover:bg-secondary">
+                  <Link href={`/p/${professional.slug}`} className="hover-lift flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 hover:bg-accent">
                     <span>
                       <span className="block font-medium">{professional.user.name}</span>
                       <span className="block text-sm text-muted-foreground">{professional.professionLabel} · {professional.city}</span>

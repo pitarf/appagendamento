@@ -42,8 +42,8 @@ export function Shell({
             <p className="hidden text-sm text-muted-foreground sm:block">{name}</p>
             <ThemeToggle />
             <form action={logoutAction}>
-              <button type="submit" className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm hover:bg-secondary" aria-label="Sair">
-                <LogOut className="h-4 w-4" />
+              <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-bold transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0" aria-label="Sair">
+                <LogOut className="h-4 w-4" aria-hidden />
                 <span className="hidden sm:inline">Sair</span>
               </button>
             </form>
@@ -65,15 +65,15 @@ export function Shell({
         </aside>
         <main className="min-w-0 px-4 py-6 pb-28 md:pb-10">{children}</main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
           {links.map((link) => {
             const Icon = icons[link.icon]
             const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
             return (
               <li key={link.href}>
-                <Link href={link.href} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center gap-1 px-1 py-2 text-[11px]", active ? "text-primary" : "text-muted-foreground")}>
-                  <Icon className="h-5 w-5" />
+                <Link href={link.href} aria-current={active ? "page" : undefined} className={cn("flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-bold", active ? "text-primary" : "text-muted-foreground")}>
+                  <Icon className="h-5 w-5" aria-hidden />
                   {link.label}
                 </Link>
               </li>
@@ -91,9 +91,9 @@ function NavLink({ link, active }: { link: ShellLink; active: boolean }) {
     <Link
       href={link.href}
       aria-current={active ? "page" : undefined}
-      className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}
+      className={cn("flex min-h-11 items-center gap-2 rounded-2xl px-3 py-2 text-sm font-bold transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="h-4 w-4" aria-hidden />
       {link.label}
     </Link>
   )

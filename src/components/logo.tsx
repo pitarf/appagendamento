@@ -2,11 +2,11 @@ import { cn } from "@/lib/utils"
 
 export function Logo({ className, light = false }: { className?: string; light?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 font-serif text-xl tracking-tight", className)}>
+    <span className={cn("inline-flex items-center gap-2 text-xl font-extrabold tracking-tight", className)}>
       <span
         className={cn(
-          "grid h-8 w-8 place-items-center rounded-full",
-          light ? "bg-[#f4fffc] text-[#0c4f48]" : "bg-primary text-primary-foreground",
+          "grid h-9 w-9 place-items-center rounded-2xl shadow-sm",
+          light ? "bg-white text-[#ff4d4d]" : "bg-primary text-primary-foreground",
         )}
         aria-hidden
       >

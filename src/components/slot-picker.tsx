@@ -60,8 +60,8 @@ export function SlotPicker({
               setIso(group.times.find((time) => time.available)?.iso ?? "")
             }}
             className={cn(
-              "shrink-0 rounded-2xl border px-3 py-2 text-left text-sm",
-              group.date === selected.date ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
+              "shrink-0 rounded-2xl border px-3 py-2 text-left text-sm font-bold shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
+              group.date === selected.date ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent",
             )}
           >
             <span className="block max-w-40 truncate">{group.label}</span>
@@ -81,10 +81,10 @@ export function SlotPicker({
               aria-label={time.available ? time.label : `${time.label} ocupado`}
               onClick={() => setIso(time.iso)}
               className={cn(
-                "h-11 rounded-xl border text-sm",
+                "h-11 rounded-2xl border text-sm font-bold transition-[transform,background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none",
                 !time.available && "cursor-not-allowed border-border bg-secondary text-muted-foreground line-through",
-                time.available && time.iso === iso && "border-primary bg-primary text-primary-foreground",
-                time.available && time.iso !== iso && "border-border bg-card hover:border-primary",
+                time.available && time.iso === iso && "border-primary bg-primary text-primary-foreground shadow-sm",
+                time.available && time.iso !== iso && "border-border bg-card hover:-translate-y-0.5 hover:border-primary hover:shadow-md motion-reduce:hover:translate-y-0",
               )}
             >
               {time.label}

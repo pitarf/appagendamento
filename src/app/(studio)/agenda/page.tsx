@@ -51,12 +51,12 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       {query.erro ? <div className="mb-4"><Alert>{query.erro}</Alert></div> : null}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-full border border-border bg-card p-1">
-          <Link href={href(data, "dia")} className={cn("rounded-full px-3 py-1.5 text-sm", visao === "dia" ? "bg-primary text-primary-foreground" : "")}>Dia</Link>
-          <Link href={href(data, "semana")} className={cn("rounded-full px-3 py-1.5 text-sm", visao === "semana" ? "bg-primary text-primary-foreground" : "")}>Semana</Link>
+          <Link href={href(data, "dia")} className={cn("inline-flex h-11 items-center rounded-full px-4 text-sm font-bold", visao === "dia" ? "bg-primary text-primary-foreground" : "")}>Dia</Link>
+          <Link href={href(data, "semana")} className={cn("inline-flex h-11 items-center rounded-full px-4 text-sm font-bold", visao === "semana" ? "bg-primary text-primary-foreground" : "")}>Semana</Link>
         </div>
-        <Link href={href(addDays(data, visao === "semana" ? -7 : -1))} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">Anterior</Link>
-        <Link href={href(today)} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">Hoje</Link>
-        <Link href={href(addDays(data, visao === "semana" ? 7 : 1))} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">Próximo</Link>
+        <Link href={href(addDays(data, visao === "semana" ? -7 : -1))} className="inline-flex h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-bold shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0">Anterior</Link>
+        <Link href={href(today)} className="inline-flex h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-bold shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0">Hoje</Link>
+        <Link href={href(addDays(data, visao === "semana" ? 7 : 1))} className="inline-flex h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-bold shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0">Próximo</Link>
       </div>
 
       {visao === "dia" ? (

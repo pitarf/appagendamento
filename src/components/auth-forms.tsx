@@ -136,7 +136,7 @@ function Group({
             type="button"
             onClick={() => onEnter(user.id)}
             disabled={pendingId !== ""}
-            className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-3 text-left hover:bg-secondary disabled:opacity-60"
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-border px-3 py-3 text-left font-bold transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 motion-reduce:hover:translate-y-0"
           >
             <span>
               <span className="block text-sm font-medium">{pendingId === user.id ? "Entrando…" : user.name}</span>

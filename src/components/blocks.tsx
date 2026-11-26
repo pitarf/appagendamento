@@ -16,8 +16,8 @@ export function PageHeader({ kicker, title, description, action }: { kicker?: st
 export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <article className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-      <p className="mt-2 font-serif text-3xl tracking-tight">{value}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+      <p className="mt-2 font-serif text-3xl tabular-nums tracking-tight">{value}</p>
       {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
     </article>
   )

@@ -29,13 +29,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <section className="hidden flex-col justify-between bg-[#0c4f48] px-12 py-10 text-[#f4fffc] lg:flex">
+      <section className="hidden flex-col justify-between bg-[#ff4d4d] px-12 py-10 text-[#111111] lg:flex">
         <Logo light />
         <div>
           <h1 className="max-w-md font-serif text-5xl leading-tight">A hora de quem chega até você, organizada.</h1>
-          <p className="mt-4 max-w-sm text-[#f4fffc]/80">Nutrição, psicologia e treino. Agenda, clientes e Pix com split.</p>
+          <p className="mt-4 max-w-sm text-[#111111]/75">Nutrição, psicologia e treino. Agenda, clientes e Pix com split.</p>
         </div>
-        <p className="text-sm text-[#f4fffc]/75">O tema claro é o padrão. O escuro fica a um toque.</p>
+        <p className="text-sm font-semibold text-[#111111]/70">O tema claro é o padrão. O escuro fica a um toque.</p>
       </section>
       <section className="flex flex-col px-5 py-8">
         <div className="flex items-center justify-between">

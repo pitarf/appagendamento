@@ -5,11 +5,11 @@ export function Badge({ className, tone = "neutral", children }: { className?: s
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
+        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold",
         tone === "neutral" && "bg-secondary text-secondary-foreground",
-        tone === "ok" && "bg-ok/12 text-ok",
-        tone === "warn" && "bg-warm/12 text-warm",
-        tone === "primary" && "bg-primary/12 text-primary",
+        tone === "ok" && "bg-ok/15 text-ok",
+        tone === "warn" && "bg-warn/15 text-warn",
+        tone === "primary" && "bg-primary text-primary-foreground",
         className,
       )}
     >
