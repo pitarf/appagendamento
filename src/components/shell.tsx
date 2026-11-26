@@ -1,0 +1,100 @@
+"use client"
+
+import type { ReactNode } from "react"
+import { CalendarDays, Clock, Gem, LayoutDashboard, LogOut, Users } from "lucide-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Logo } from "@/components/logo"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { cn } from "@/lib/utils"
+
+const icons = {
+  painel: LayoutDashboard,
+  agenda: CalendarDays,
+  clientes: Users,
+  horarios: Clock,
+  planos: Gem,
+  sessoes: CalendarDays,
+}
+
+export type ShellLink = { href: string; label: string; icon: keyof typeof icons }
+
+export function Shell({
+  name,
+  links,
+  demo,
+  logoutAction,
+  children,
+}: {
+  name: string
+  links: ShellLink[]
+  demo: boolean
+  logoutAction: () => Promise<void>
+  children: ReactNode
+}) {
+  const pathname = usePathname()
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+          <Logo />
+          <div className="flex items-center gap-2">
+            <p className="hidden text-sm text-muted-foreground sm:block">{name}</p>
+            <ThemeToggle />
+            <form action={logoutAction}>
+              <button type="submit" className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm hover:bg-secondary" aria-label="Sair">
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Sair</span>
+              </button>
+            </form>
+          </div>
+        </div>
+        {demo ? (
+          <p className="border-t border-border bg-secondary/70 px-4 py-1.5 text-center text-xs text-muted-foreground">
+            Modo demonstração ligado. Em produção, use DEMO_MODE=false.
+          </p>
+        ) : null}
+      </header>
+      <div className="mx-auto grid max-w-6xl md:grid-cols-[13rem_1fr]">
+        <aside className="hidden px-3 py-6 md:block">
+          <nav className="space-y-1">
+            {links.map((link) => (
+              <NavLink key={link.href} link={link} active={pathname === link.href || pathname.startsWith(`${link.href}/`)} />
+            ))}
+          </nav>
+        </aside>
+        <main className="min-w-0 px-4 py-6 pb-28 md:pb-10">{children}</main>
+      </div>
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur md:hidden">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
+          {links.map((link) => {
+            const Icon = icons[link.icon]
+            const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
+            return (
+              <li key={link.href}>
+                <Link href={link.href} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center gap-1 px-1 py-2 text-[11px]", active ? "text-primary" : "text-muted-foreground")}>
+                  <Icon className="h-5 w-5" />
+                  {link.label}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+    </div>
+  )
+}
+
+function NavLink({ link, active }: { link: ShellLink; active: boolean }) {
+  const Icon = icons[link.icon]
+  return (
+    <Link
+      href={link.href}
+      aria-current={active ? "page" : undefined}
+      className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}
+    >
+      <Icon className="h-4 w-4" />
+      {link.label}
+    </Link>
+  )
+}

@@ -1,0 +1,117 @@
+"use client"
+
+import { useActionState, useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { Alert } from "@/components/blocks"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import type { ActionState } from "@/lib/action-state"
+import { cn } from "@/lib/utils"
+
+export type SlotGroup = {
+  date: string
+  label: string
+  off: boolean
+  note: string
+  times: { iso: string; label: string; available: boolean }[]
+}
+
+export function SlotPicker({
+  groups,
+  action,
+  hidden,
+  defaults,
+  submitLabel,
+}: {
+  groups: SlotGroup[]
+  action: (state: ActionState, data: FormData) => Promise<ActionState>
+  hidden: Record<string, string>
+  defaults?: { name?: string; email?: string; phone?: string }
+  submitLabel: string
+}) {
+  const router = useRouter()
+  const first = groups.find((group) => group.times.some((time) => time.available)) ?? groups[0]
+  const [date, setDate] = useState(first?.date ?? "")
+  const selected = groups.find((group) => group.date === date) ?? groups[0]
+  const [iso, setIso] = useState(selected?.times.find((time) => time.available)?.iso ?? "")
+  const [state, formAction, pending] = useActionState(action, {} as ActionState)
+
+  useEffect(() => {
+    if (state.error) router.refresh()
+  }, [state.error, router])
+
+  if (!selected) {
+    return <p className="rounded-2xl border border-dashed border-border bg-card px-4 py-8 text-sm text-muted-foreground">Nenhum horário livre nas próximas duas semanas.</p>
+  }
+
+  return (
+    <form action={formAction} className="space-y-5">
+      {Object.entries(hidden).map(([key, value]) => (
+        <input key={key} type="hidden" name={key} value={value} />
+      ))}
+      <input type="hidden" name="startsAt" value={iso} />
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {groups.map((group) => (
+          <button
+            key={group.date}
+            type="button"
+            onClick={() => {
+              setDate(group.date)
+              setIso(group.times.find((time) => time.available)?.iso ?? "")
+            }}
+            className={cn(
+              "shrink-0 rounded-2xl border px-3 py-2 text-left text-sm",
+              group.date === selected.date ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
+            )}
+          >
+            <span className="block max-w-40 truncate">{group.label}</span>
+            <span className="block text-xs opacity-80">{group.off ? "Folga" : `${group.times.filter((time) => time.available).length} livres`}</span>
+          </button>
+        ))}
+      </div>
+      {selected.off ? (
+        <p className="rounded-2xl bg-secondary px-4 py-6 text-sm">Folga{selected.note ? ` · ${selected.note}` : ""}. Esse dia não recebe reservas.</p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {selected.times.map((time) => (
+            <button
+              key={time.iso}
+              type="button"
+              disabled={!time.available}
+              aria-label={time.available ? time.label : `${time.label} ocupado`}
+              onClick={() => setIso(time.iso)}
+              className={cn(
+                "h-11 rounded-xl border text-sm",
+                !time.available && "cursor-not-allowed border-border bg-secondary text-muted-foreground line-through",
+                time.available && time.iso === iso && "border-primary bg-primary text-primary-foreground",
+                time.available && time.iso !== iso && "border-border bg-card hover:border-primary",
+              )}
+            >
+              {time.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {defaults ? (
+        <div className="grid gap-3">
+          <label className="space-y-1.5 text-sm">
+            Seu nome
+            <Input name="name" defaultValue={defaults.name} required />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1.5 text-sm">
+              WhatsApp
+              <Input name="phone" defaultValue={defaults.phone} inputMode="tel" required />
+            </label>
+            <label className="space-y-1.5 text-sm">
+              E-mail
+              <Input name="email" type="email" defaultValue={defaults.email} required />
+            </label>
+          </div>
+        </div>
+      ) : null}
+      {state.error ? <Alert>{state.error}</Alert> : null}
+      <Button disabled={pending || !iso}>{pending ? "Salvando…" : submitLabel}</Button>
+    </form>
+  )
+}
