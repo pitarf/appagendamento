@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { PrismaClient } from "@prisma/client"
 import { bookSlot, cancelAppointment, rescheduleAppointment } from "../src/lib/booking"
 import { BillingBlockedError, PlanLimitError, SlotTakenError, SlotUnavailableError } from "../src/lib/errors"
-import { applyAsaasWebhook } from "../src/lib/payments/events"
+import { applyMercadoPagoNotification } from "../src/lib/payments/events"
 import { decryptNote, encryptNote } from "../src/lib/crypto"
 import { openBalanceCents, splitAmount } from "../src/lib/money"
 import { markPaymentPaid } from "../src/lib/payments/confirm"
@@ -202,9 +202,12 @@ describe("reserva concorrente", { concurrency: false }, () => {
 
     const pending = await db.payment.findFirst({ where: { professionalId: professional.id, status: "PENDING" } })
     assert.ok(pending)
-    await db.payment.update({ where: { id: pending.id }, data: { provider: "asaas", providerChargeId: "pay_asaas_teste" } })
-    await applyAsaasWebhook(db, { event: "PAYMENT_CONFIRMED", payment: { id: "pay_asaas_teste" } })
+    await db.payment.update({ where: { id: pending.id }, data: { provider: "mercadopago", providerChargeId: "pay_mp_teste" } })
+    const first = await applyMercadoPagoNotification(db, { type: "payment", dataId: "pay_mp_teste" }, { loadPayment: async () => ({ status: "approved", externalReference: "pay_mp_teste" }) })
+    const second = await applyMercadoPagoNotification(db, { type: "payment", dataId: "pay_mp_teste" }, { loadPayment: async () => ({ status: "approved", externalReference: "pay_mp_teste" }) })
     const confirmedPay = await db.payment.findUniqueOrThrow({ where: { id: pending.id } })
+    assert.equal(first.duplicate, undefined)
+    assert.equal(second.duplicate, true)
     assert.equal(confirmedPay.status, "PAID")
   })
 })

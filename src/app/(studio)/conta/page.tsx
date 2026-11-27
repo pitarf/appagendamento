@@ -26,7 +26,7 @@ export default async function AccountDataPage({ searchParams }: { searchParams: 
   const user = await prisma.user.findUnique({ where: { id: session.uid } })
   return (
     <div>
-      <PageHeader kicker="LGPD" title="Dados da conta" description="Exporte o que a Liora guarda ou apague a conta. A exclusão não desfaz obrigações fiscais do Asaas." />
+      <PageHeader kicker="LGPD" title="Dados da conta" description="Exporte o que a Liora guarda ou apague a conta. A exclusão não desfaz obrigações fiscais do Mercado Pago." />
       {query.erro ? <p className="mb-4 text-sm text-destructive">Digite o e-mail da conta para confirmar.</p> : null}
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-3xl border border-border bg-card p-5">

@@ -38,7 +38,7 @@ const steps = [
 ]
 
 const faqs = [
-  ["Preciso de CNPJ?", "Não para começar. A conta é sua. Na hora de receber de verdade, você conecta a carteira Asaas no seu nome."],
+  ["Preciso de CNPJ?", "Não para começar. A conta é sua. Na hora de receber de verdade, você conecta o Mercado Pago no seu nome."],
   ["O teste cobra sozinho?", "Não. Nos 14 dias a agenda funciona. Se você não assinar, ela pausa e os dados ficam salvos."],
   ["Serve para psicologia?", "Sim. A anotação privada fica criptografada e não aparece para o cliente."],
   ["E se dois clientes marcarem juntos?", "Só um horário entra. A segunda tentativa recebe o aviso para escolher outro."],

@@ -257,7 +257,7 @@ async function bookMobile(page) {
   await page.getByLabel("E-mail").fill(`beatriz.${Date.now()}@cliente.demo`)
   await page.getByRole("checkbox").check()
   await hold(page, 800)
-  await page.getByRole("button", { name: "Reservar e gerar Pix" }).click()
+  await page.getByRole("button", { name: "Reservar e pagar" }).click()
   await page.waitForURL("**/pagamento/**")
   await boot(page)
   await hold(page, 1200)

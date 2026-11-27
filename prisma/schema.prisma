@@ -61,6 +61,10 @@ model Professional {
   trialEndsAt        DateTime?
   periodEndsAt       DateTime?
   walletId           String?
+  mpUserId           String?
+  mpAccessToken      String?
+  mpRefreshToken     String?
+  mpTokenExpiresAt   DateTime?
   accent             String    @default("#ff4d4d")
   photoUrl           String?
   onboardingComplete Boolean   @default(false)

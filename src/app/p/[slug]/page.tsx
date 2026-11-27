@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo"
 import { SlotPicker, type SlotGroup } from "@/components/slot-picker"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { accessOf } from "@/lib/billing"
+import { chargesEnabled } from "@/lib/payments/account"
 import { prisma } from "@/lib/db"
 import { dayTitle, formatBRL, formatTime, initials } from "@/lib/format"
 import { loadSchedule } from "@/lib/schedule"
@@ -88,13 +89,15 @@ export default async function PublicPage({
           ) : null}
           <p className="mt-3 text-sm text-muted-foreground">{professional.cancelPolicy}</p>
           <div className="mt-5">
-            {open ? (
+            {open && !chargesEnabled(professional) ? (
+              <p className="rounded-2xl border border-dashed border-border bg-card px-4 py-8 text-sm">Esta agenda ainda não recebe pagamento. O profissional precisa conectar o Mercado Pago.</p>
+            ) : open ? (
               <SlotPicker
                 groups={groups}
                 action={bookPublic}
                 hidden={{ professionalId: professional.id, ...(service ? { serviceId: service.id } : {}) }}
                 defaults={{ name: query.nome ?? "", email: query.email ?? "", phone: query.telefone ?? "" }}
-                submitLabel="Reservar e gerar Pix"
+                submitLabel="Reservar e pagar"
                 requireConsent
               />
             ) : (

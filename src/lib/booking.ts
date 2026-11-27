@@ -1,8 +1,10 @@
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { accessOf } from "./billing"
-import { BillingBlockedError, PlanLimitError, SlotTakenError, SlotUnavailableError } from "./errors"
+import { BillingBlockedError, PayoutNotConnectedError, PlanLimitError, SlotTakenError, SlotUnavailableError } from "./errors"
 import { splitAmount } from "./money"
 import { getPaymentProvider } from "./payments"
+import { collectorTokenFor } from "./payments/account"
+import { providerName } from "./payments/types"
 import { planLimit } from "./plans"
 import { scheduleForAppointment } from "./reminders"
 import { loadSchedule } from "./schedule"
@@ -130,6 +132,8 @@ export async function bookSlot(db: PrismaClient, input: BookInput) {
   const priceCents = existing?.priceCents ?? service?.priceCents ?? preview.sessionPriceCents
   const split = splitAmount(priceCents)
   const dueDate = saoPauloDate(input.startsAt)
+  const collector = providerName() === "mercadopago" ? await collectorTokenFor(db, preview) : null
+  if (settlement === "pix" && providerName() === "mercadopago" && !collector) throw new PayoutNotConnectedError()
   const charge =
     settlement === "pix"
       ? await getPaymentProvider().createPixCharge({
@@ -138,7 +142,8 @@ export async function bookSlot(db: PrismaClient, input: BookInput) {
           externalReference: `slot_${preview.id}_${input.startsAt.getTime()}`,
           dueDate,
           payer: { name: existing?.name ?? input.client?.name ?? "Cliente", email: existing?.email ?? email, phone: existing?.phone ?? input.client?.phone },
-          split: { walletId: preview.walletId, feeCents: split.feeCents, netCents: split.netCents },
+          split: { feeCents: split.feeCents, netCents: split.netCents },
+          collectorAccessToken: collector,
         })
       : null
 
@@ -193,7 +198,8 @@ export async function bookSlot(db: PrismaClient, input: BookInput) {
             status: settlement === "paid" ? "PAID" : "PENDING",
             provider: charge?.provider ?? "manual",
             providerChargeId: charge?.providerChargeId,
-            pixCopyPaste: charge?.pixCopyPaste,
+            pixCopyPaste: charge?.pixCopyPaste || null,
+            checkoutUrl: charge?.checkoutUrl,
             paidAt: settlement === "paid" ? now : null,
           },
         })

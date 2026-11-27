@@ -9,6 +9,8 @@ import { WEEKDAYS } from "@/lib/labels"
 import { slugify } from "@/lib/format"
 import { parseReais, splitAmount } from "@/lib/money"
 import { getPaymentProvider } from "@/lib/payments"
+import { collectorTokenFor } from "@/lib/payments/account"
+import { providerName } from "@/lib/payments/types"
 import { isPlanId, planById } from "@/lib/plans"
 import { schedulePackageReminder } from "@/lib/reminders"
 import { requireProfessional } from "@/lib/session"
@@ -229,7 +231,6 @@ export async function saveProfile(_state: ActionState, formData: FormData): Prom
   const bio = String(formData.get("bio") ?? "").trim()
   const city = String(formData.get("city") ?? "").trim()
   const registry = String(formData.get("registry") ?? "").trim()
-  const walletId = String(formData.get("walletId") ?? "").trim()
   const slug = slugify(String(formData.get("slug") ?? ""))
   const price = parseReais(String(formData.get("price") ?? ""))
   const sessionMinutes = Number(formData.get("sessionMinutes"))
@@ -249,7 +250,6 @@ export async function saveProfile(_state: ActionState, formData: FormData): Prom
         bio,
         city,
         registry: registry || null,
-        walletId: walletId || null,
         slug,
         sessionPriceCents: price,
         sessionMinutes,
@@ -274,13 +274,16 @@ export async function createPackage(_state: ActionState, formData: FormData): Pr
   if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return { error: "Informe o próximo vencimento." }
 
   const split = splitAmount(monthly)
+  const collector = providerName() === "mercadopago" ? await collectorTokenFor(prisma, professional) : null
+  if (providerName() === "mercadopago" && !collector) return { error: "Conecte o Mercado Pago em Configurações para receber de clientes." }
   const recurring = await getPaymentProvider().createRecurringPix({
     amountCents: monthly,
     description: title,
     externalReference: `pkg_${client.id}_${due}`,
     nextDueDate: due,
     payer: { name: client.name, email: client.email, phone: client.phone },
-    split: { walletId: professional.walletId, feeCents: split.feeCents, netCents: split.netCents },
+    split: { feeCents: split.feeCents, netCents: split.netCents },
+    collectorAccessToken: collector,
   })
   const nextDueAt = zonedTimeToUtc(due, 9 * 60)
   const created = await prisma.package.create({
@@ -303,5 +306,5 @@ export async function createPackage(_state: ActionState, formData: FormData): Pr
     email: client.email,
     phone: client.phone,
   })
-  return { ok: `Pacote criado. A cobrança recorrente ficou no provedor ${recurring.provider === "asaas" ? "Asaas" : "sandbox"}.` }
+  return { ok: recurring.provider === "mercadopago" ? "Pacote criado. O cliente autoriza a mensalidade no Mercado Pago." : "Pacote criado. No sandbox, nada é enviado a um banco." }
 }

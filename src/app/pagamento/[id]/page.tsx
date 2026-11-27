@@ -12,7 +12,7 @@ import { formatBRL, formatDateTime } from "@/lib/format"
 import { paymentStatusLabel } from "@/lib/labels"
 import { platformFeePercent } from "@/lib/money"
 
-export const metadata = { title: "Pagamento Pix" }
+export const metadata = { title: "Pagamento" }
 
 export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -37,8 +37,8 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
         <ThemeToggle />
       </header>
       <main className="mx-auto max-w-xl px-4 pb-16">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-warm">Sandbox · este Pix não movimenta dinheiro</p>
-        <h1 className="mt-2 font-serif text-4xl">{paid ? "Pagamento confirmado" : "Pagar com Pix"}</h1>
+        <p className="text-xs font-medium uppercase tracking-[0.16em] text-warm">{payment.provider === "mock" ? "Sandbox · este pagamento não movimenta dinheiro" : "Pix ou cartão"}</p>
+        <h1 className="mt-2 font-serif text-4xl">{paid ? "Pagamento confirmado" : "Pagar com Pix ou cartão"}</h1>
         <p className="mt-2 text-muted-foreground">
           {payment.client?.name ? `${payment.client.name} · ` : ""}
           {professional ? `${professional.user.name}` : "Liora"}
@@ -51,7 +51,21 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
         <div className="mt-4">
           <Badge tone={paid ? "ok" : "warn"}>{paymentStatusLabel(payment.status)}</Badge>
         </div>
-        {!paid && payment.provider === "mock" && !qr ? <div className="mt-6"><PayButton paymentId={payment.id} /></div> : null}
+        {!paid && payment.checkoutUrl ? (
+          <a href={payment.checkoutUrl} className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-cta text-sm font-bold text-cta-foreground">Pagar com Pix ou cartão</a>
+        ) : null}
+        {!paid && payment.provider === "mock" && !qr && !payment.checkoutUrl ? (
+          <div className="mt-6 grid gap-2">
+            <PayButton paymentId={payment.id} label="Confirmar Pix sandbox" />
+            <PayButton paymentId={payment.id} label="Confirmar cartão sandbox" />
+          </div>
+        ) : null}
+        {!paid && payment.provider === "mock" && qr ? (
+          <div className="mt-6 grid gap-2">
+            <PayButton paymentId={payment.id} label="Confirmar Pix sandbox" />
+            <PayButton paymentId={payment.id} label="Confirmar cartão sandbox" />
+          </div>
+        ) : null}
         {!paid && qr ? (
           <div className="mt-6 rounded-3xl border border-border bg-card p-5">
             <div className="mx-auto w-fit rounded-2xl bg-white p-3">
@@ -61,13 +75,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
             <div className="mt-4">
               <CopyButton value={payment.pixCopyPaste ?? ""} label="Copiar código Pix" />
             </div>
-            {payment.provider === "mock" ? (
-              <div className="mt-4">
-                <PayButton paymentId={payment.id} />
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-muted-foreground">Aguardando a confirmação do Asaas pelo webhook.</p>
-            )}
+            {payment.provider !== "mock" ? <p className="mt-4 text-sm text-muted-foreground">A confirmação chega pelo webhook do Mercado Pago.</p> : null}
           </div>
         ) : null}
         {paid ? (

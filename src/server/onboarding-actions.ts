@@ -17,7 +17,6 @@ export async function finishOnboarding(_state: { error: string }, formData: Form
   const city = String(formData.get("city") ?? "").trim()
   const slug = slugify(String(formData.get("slug") ?? ""))
   const photoUrl = String(formData.get("photoUrl") ?? "")
-  const walletId = String(formData.get("walletId") ?? "").trim()
   const minNoticeHours = Number(formData.get("minNoticeHours") ?? 2)
   const bufferMinutes = Number(formData.get("bufferMinutes") ?? 0)
   const cancelHours = Number(formData.get("cancelHours") ?? 12)
@@ -65,7 +64,6 @@ export async function finishOnboarding(_state: { error: string }, formData: Form
         city,
         slug,
         photoUrl: photoUrl || null,
-        walletId: walletId || null,
         minNoticeHours: Number.isFinite(minNoticeHours) ? minNoticeHours : 2,
         bufferMinutes: Number.isFinite(bufferMinutes) ? bufferMinutes : 0,
         cancelHours: Number.isFinite(cancelHours) ? cancelHours : 12,

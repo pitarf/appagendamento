@@ -6,11 +6,13 @@ import { prisma } from "@/lib/db"
 import { formatBRL } from "@/lib/format"
 import { platformFeePercent, reaisInput } from "@/lib/money"
 import { integrationStatus } from "@/lib/payments"
+import { chargesEnabled, connectedUserId } from "@/lib/payments/account"
 import { requireProfessional } from "@/lib/session"
 
 export const metadata = { title: "Configurações" }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ mp?: string }> }) {
+  const query = await searchParams
   const { professional } = await requireProfessional()
   const user = await prisma.user.findUniqueOrThrow({ where: { id: professional.userId } })
   const services = await prisma.service.findMany({ where: { professionalId: professional.id, active: true }, orderBy: { createdAt: "asc" } })
@@ -19,7 +21,18 @@ export default async function SettingsPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
       <div>
-        <PageHeader kicker="Consultório" title="Configurações" description="O que aparece na página pública e para onde o split deve ir." />
+        <PageHeader kicker="Consultório" title="Configurações" description="O que aparece na página pública e a conta que recebe os clientes." />
+        <section className="mb-6 rounded-3xl border border-border bg-card p-4">
+          <h2 className="text-2xl">Mercado Pago</h2>
+          <p className="mt-2 text-sm text-muted-foreground">O cliente paga com Pix ou cartão. O dinheiro cai na sua conta e a Liora retém {platformFeePercent()}%.</p>
+          {query.mp === "erro" ? <p className="mt-3 rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">Não foi possível conectar. Tente de novo.</p> : null}
+          {professional.mpAccessToken ? (
+            <p className="mt-3 text-sm font-bold text-ok">Conta conectada{connectedUserId(professional) ? ` · ${connectedUserId(professional)}` : ""}.</p>
+          ) : (
+            <a href="/api/mercadopago/conectar" className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-cta text-sm font-bold text-cta-foreground">Conectar Mercado Pago</a>
+          )}
+          {!chargesEnabled(professional) ? <p className="mt-3 text-sm">Sem essa conexão, a página pública não gera cobrança.</p> : null}
+        </section>
         {services.length > 0 ? (
           <section className="mb-6">
             <h2 className="text-2xl">Serviços</h2>
@@ -43,7 +56,6 @@ export default async function SettingsPage() {
             bio: professional.bio,
             city: professional.city,
             registry: professional.registry ?? "",
-            walletId: professional.walletId ?? "",
             slug: professional.slug,
             price: reaisInput(professional.sessionPriceCents),
             sessionMinutes: professional.sessionMinutes,

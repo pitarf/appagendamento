@@ -13,6 +13,10 @@ export function splitAmount(amountCents: number, feePercent = platformFeePercent
   }
 }
 
+export function marketplaceFeeReais(amountCents: number, feePercent = platformFeePercent()) {
+  return Number((splitAmount(amountCents, feePercent).feeCents / 100).toFixed(2))
+}
+
 export function parseReais(input: string) {
   let value = input.trim().replace(/R\$\s?/i, "").replace(/\s/g, "")
   if (!value) return null

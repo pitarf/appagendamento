@@ -1,19 +1,19 @@
-import { asaasProvider } from "./asaas"
 import { mockProvider } from "./mock"
+import { mercadoPagoProvider } from "./mercadopago"
 import { providerName, type PaymentProvider } from "./types"
 
 export function getPaymentProvider(): PaymentProvider {
-  return providerName() === "asaas" ? asaasProvider : mockProvider
+  return providerName() === "mercadopago" ? mercadoPagoProvider : mockProvider
 }
 
 export function integrationStatus() {
   const payments = providerName()
   const paymentMissing =
-    payments === "asaas"
-      ? ["ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN"].filter((key) => !process.env[key])
+    payments === "mercadopago"
+      ? ["MP_ACCESS_TOKEN", "MP_PUBLIC_KEY", "MP_CLIENT_ID", "MP_CLIENT_SECRET", "MP_WEBHOOK_SECRET", "MP_OAUTH_REDIRECT_URI"].filter((key) => !process.env[key])
       : []
   return {
-    payments: payments === "asaas" ? "Asaas" : "Sandbox",
+    payments: payments === "mercadopago" ? "Mercado Pago" : "Sandbox",
     paymentReady: paymentMissing.length === 0,
     paymentMissing,
     notifier: process.env.NOTIFIER_PROVIDER === "stub" || !process.env.NOTIFIER_PROVIDER ? "Stub" : process.env.NOTIFIER_PROVIDER,

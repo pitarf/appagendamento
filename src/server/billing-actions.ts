@@ -1,7 +1,7 @@
 "use server"
 
 import { redirect } from "next/navigation"
-import { annualTotal, planCatalog } from "@/lib/billing"
+import { annualTotal, planCatalog, trialDaysLeft } from "@/lib/billing"
 import { prisma } from "@/lib/db"
 import { getPaymentProvider } from "@/lib/payments"
 import { buildMockPixPayload } from "@/lib/payments/mock"
@@ -29,6 +29,7 @@ export async function startCheckout(formData: FormData) {
     payerEmail: user.email,
     billingType,
     cycle: interval,
+    trialDays: chosen.id === "MEDIO" && professional.billingStatus === "TRIALING" ? trialDaysLeft(professional.trialEndsAt) : 0,
   })
   const payment = await prisma.payment.create({
     data: {
@@ -46,7 +47,7 @@ export async function startCheckout(formData: FormData) {
       billingInterval: interval,
     },
   })
-  if (charge.checkoutUrl && charge.provider === "asaas" && billingType === "CREDIT_CARD") redirect(charge.checkoutUrl)
+  if (charge.checkoutUrl && charge.provider === "mercadopago") redirect(charge.checkoutUrl)
   redirect(`/pagamento/${payment.id}?plano=1`)
 }
 

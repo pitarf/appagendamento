@@ -78,7 +78,7 @@ export function OnboardingWizard({ slug }: { slug: string }) {
         <label className="block space-y-1.5 text-sm font-bold">Intervalo entre sessões (minutos)<Input name="bufferMinutes" type="number" inputMode="numeric" min={0} defaultValue={10} /></label>
         <label className="block space-y-1.5 text-sm font-bold">Cancelamento grátis até (horas antes)<Input name="cancelHours" type="number" inputMode="numeric" min={0} defaultValue={12} /></label>
         <Textarea name="cancelPolicy" defaultValue="Cancelamento grátis até 12 horas antes. Depois disso, a sessão pode ser cobrada." />
-        <label className="block text-sm font-bold">Carteira Asaas (walletId)<Input name="walletId" placeholder="Pode preencher depois" /></label>
+        <p className="text-sm text-muted-foreground">Depois de publicar, conecte o Mercado Pago em Configurações para o cliente pagar com Pix ou cartão.</p>
       </section>
       {state.error ? <Alert>{state.error}</Alert> : null}
       <div className="fixed inset-x-0 z-40 flex gap-2 border-t border-border bg-background/95 p-3 md:static md:border-0 md:bg-transparent md:p-0" style={{ bottom: "env(safe-area-inset-bottom)" }}>

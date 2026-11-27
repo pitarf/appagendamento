@@ -13,12 +13,14 @@ export type PixChargeInput = {
   dueDate: string
   payer: Payer
   split: Split
+  collectorAccessToken?: string | null
 }
 
 export type PixChargeResult = {
-  provider: "mock" | "asaas"
+  provider: "mock" | "mercadopago"
   providerChargeId: string
   pixCopyPaste: string
+  checkoutUrl?: string
   status: "PENDING"
 }
 
@@ -29,10 +31,11 @@ export type RecurringInput = {
   nextDueDate: string
   payer: Payer
   split: Split
+  collectorAccessToken?: string | null
 }
 
 export type RecurringResult = {
-  provider: "mock" | "asaas"
+  provider: "mock" | "mercadopago"
   providerSubscriptionId: string
   status: "ACTIVE" | "PENDING"
   checkoutUrl?: string
@@ -47,15 +50,16 @@ export type PlanChargeInput = {
   payerEmail: string
   billingType?: "PIX" | "CREDIT_CARD"
   cycle?: "MONTHLY" | "YEARLY"
+  trialDays?: number
 }
 
 export interface PaymentProvider {
-  readonly name: "mock" | "asaas"
+  readonly name: "mock" | "mercadopago"
   createPixCharge(input: PixChargeInput): Promise<PixChargeResult>
   createRecurringPix(input: RecurringInput): Promise<RecurringResult>
   startPlatformPlan(input: PlanChargeInput): Promise<RecurringResult>
 }
 
-export function providerName(): "mock" | "asaas" {
-  return process.env.PAYMENT_PROVIDER === "asaas" ? "asaas" : "mock"
+export function providerName(): "mock" | "mercadopago" {
+  return process.env.PAYMENT_PROVIDER === "mercadopago" ? "mercadopago" : "mock"
 }

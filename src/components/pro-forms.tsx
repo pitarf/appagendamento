@@ -273,7 +273,6 @@ export function ProfileForm({
     bio: string
     city: string
     registry: string
-    walletId: string
     slug: string
     price: string
     sessionMinutes: number
@@ -314,9 +313,6 @@ export function ProfileForm({
       <Field label="Link público" hint="liora.app/p/seu-link">
         <Input name="slug" defaultValue={values.slug} required />
       </Field>
-      <Field label="Carteira Asaas" hint="walletId para o split. Sem ele, o sandbox registra a divisão, mas o dinheiro ainda não sai da conta da plataforma.">
-        <Input name="walletId" defaultValue={values.walletId} placeholder="wallet_..." />
-      </Field>
       <Feedback state={state} />
       <StickySubmit>
         <Button disabled={pending}>{pending ? "Salvando…" : "Salvar perfil"}</Button>
@@ -331,7 +327,7 @@ export function PackageForm({ clientId }: { clientId: string }) {
     <form action={action} className="grid gap-3 rounded-2xl border border-border bg-card p-4">
       <input type="hidden" name="clientId" value={clientId} />
       <h2 className="font-serif text-2xl">Pacote mensal</h2>
-      <p className="text-sm text-muted-foreground">Cria uma cobrança recorrente no provedor. No sandbox, nada é enviado a um banco.</p>
+      <p className="text-sm text-muted-foreground">No sandbox, nada vai a um banco. Com o Mercado Pago conectado, o cliente autoriza a mensalidade.</p>
       <Field label="Nome">
         <Input name="title" placeholder="Acompanhamento mensal" required />
       </Field>
@@ -352,13 +348,13 @@ export function PackageForm({ clientId }: { clientId: string }) {
   )
 }
 
-export function PayButton({ paymentId }: { paymentId: string }) {
+export function PayButton({ paymentId, label = "Confirmar pagamento sandbox" }: { paymentId: string; label?: string }) {
   const [state, action, pending] = useActionState(confirmMockPayment, {} as ActionState)
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="paymentId" value={paymentId} />
       <Feedback state={state} />
-      <Button disabled={pending}>{pending ? "Confirmando…" : "Confirmar pagamento sandbox"}</Button>
+      <Button className="w-full" disabled={pending}>{pending ? "Confirmando…" : label}</Button>
     </form>
   )
 }

@@ -14,6 +14,14 @@ export class SlotUnavailableError extends Error {
   }
 }
 
+export class PayoutNotConnectedError extends Error {
+  readonly code = "PAYOUT_NOT_CONNECTED"
+  constructor() {
+    super("Conecte o Mercado Pago em Configurações para receber de clientes.")
+    this.name = "PayoutNotConnectedError"
+  }
+}
+
 export class BillingBlockedError extends Error {
   readonly code = "BILLING_BLOCKED"
   constructor() {

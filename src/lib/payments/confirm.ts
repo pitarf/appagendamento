@@ -9,7 +9,7 @@ export async function markPaymentPaid(db: PrismaClient, paymentId: string, sourc
   })
   if (!payment) throw new Error("Cobrança não encontrada.")
   if (source === "mock" && payment.provider !== "mock") throw new Error("Esta cobrança não é de sandbox.")
-  if (source === "webhook" && payment.provider !== "asaas") throw new Error("Esta cobrança não pertence ao Asaas.")
+  if (source === "webhook" && payment.provider !== "mercadopago") throw new Error("Esta cobrança não pertence ao Mercado Pago.")
   if (payment.status === "PAID") return payment
 
   await db.$transaction(async (tx) => {
