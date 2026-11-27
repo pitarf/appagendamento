@@ -6,7 +6,7 @@ export function Logo({ className, light = false }: { className?: string; light?:
       <span
         className={cn(
           "grid h-9 w-9 place-items-center rounded-2xl shadow-sm",
-          light ? "bg-white text-[#ff4d4d]" : "bg-primary text-primary-foreground",
+          light ? "bg-white text-[#0f766e]" : "bg-primary text-primary-foreground",
         )}
         aria-hidden
       >

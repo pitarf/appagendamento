@@ -63,7 +63,7 @@ export default async function ManagePage({
         {query.reagendada ? <div className="mt-4"><Notice>Horário atualizado.</Notice></div> : null}
         {cancelled ? <div className="mt-4"><Notice>Sessão cancelada. O horário voltou para a agenda.</Notice></div> : null}
         {appointment.payment?.status === "PENDING" && !cancelled ? (
-          <Link href={`/pagamento/${appointment.payment.id}`} className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-4 text-sm text-primary-foreground">
+          <Link href={`/pagamento/${appointment.payment.id}`} className="mt-6 inline-flex h-11 items-center rounded-full bg-cta px-4 text-sm font-bold text-cta-foreground">
             Pagar Pix
           </Link>
         ) : null}

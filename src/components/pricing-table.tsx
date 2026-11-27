@@ -32,7 +32,7 @@ export function PricingTable({
               <p className="mt-3 text-4xl tabular-nums">{formatBRL(perMonth)}<span className="text-base font-semibold text-muted-foreground">/mês</span></p>
               <p className="mt-1 text-sm text-muted-foreground">{yearly ? `${formatBRL(total)} cobrados uma vez por ano` : "Cobrança mês a mês, cancele quando quiser"}</p>
               <p className="mt-4 flex-1 text-sm text-muted-foreground">Até {plan.maxClients} clientes. {plan.description}</p>
-              <Link href="/cadastro" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-primary px-4 font-bold text-primary-foreground">
+              <Link href="/cadastro" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-cta px-4 font-bold text-cta-foreground">
                 Testar 14 dias
               </Link>
             </article>
