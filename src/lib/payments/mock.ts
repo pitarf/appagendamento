@@ -38,10 +38,12 @@ export const mockProvider: PaymentProvider = {
     }
   },
   async startPlatformPlan(input: PlanChargeInput) {
+    const providerSubscriptionId = `mock_plan_${input.plan}_${randomUUID()}`
     return {
       provider: "mock",
-      providerSubscriptionId: `mock_plan_${input.plan}_${randomUUID()}`,
-      status: "ACTIVE",
+      providerSubscriptionId,
+      status: "PENDING" as const,
+      pixCopyPaste: input.billingType === "CREDIT_CARD" ? undefined : buildMockPixPayload({ txId: providerSubscriptionId, amountCents: input.amountCents }),
     }
   },
 }

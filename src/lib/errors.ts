@@ -14,6 +14,14 @@ export class SlotUnavailableError extends Error {
   }
 }
 
+export class BillingBlockedError extends Error {
+  readonly code = "BILLING_BLOCKED"
+  constructor() {
+    super("A assinatura não está ativa.")
+    this.name = "BillingBlockedError"
+  }
+}
+
 export class PlanLimitError extends Error {
   readonly code = "PLAN_LIMIT"
   constructor(

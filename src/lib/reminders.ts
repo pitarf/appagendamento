@@ -90,7 +90,7 @@ export async function dispatchDueReminders(db: PrismaClient, now = new Date()) {
     const result = await notifier.send({ channel, to: reminder.recipient, body: reminder.preview })
     await db.reminder.update({
       where: { id: reminder.id },
-      data: { status: result.status === "sent" ? "SENT" : "STUBBED" },
+      data: { status: result.status === "sent" ? "SENT" : "STUBBED", actionUrl: result.actionUrl },
     })
   }
   return due.length

@@ -34,7 +34,9 @@ export type RecurringInput = {
 export type RecurringResult = {
   provider: "mock" | "asaas"
   providerSubscriptionId: string
-  status: "ACTIVE"
+  status: "ACTIVE" | "PENDING"
+  checkoutUrl?: string
+  pixCopyPaste?: string
 }
 
 export type PlanChargeInput = {
@@ -43,6 +45,8 @@ export type PlanChargeInput = {
   professionalId: string
   payerName: string
   payerEmail: string
+  billingType?: "PIX" | "CREDIT_CARD"
+  cycle?: "MONTHLY" | "YEARLY"
 }
 
 export interface PaymentProvider {

@@ -9,7 +9,7 @@ export async function loadSchedule(
   professionalId: string,
   rangeStart: string,
   rangeEnd: string,
-  options?: { now?: Date; ignoreAppointmentId?: string },
+  options?: { now?: Date; ignoreAppointmentId?: string; sessionMinutes?: number; bufferMinutes?: number },
 ) {
   const professional = await db.professional.findUnique({
     where: { id: professionalId },
@@ -40,7 +40,8 @@ export async function loadSchedule(
     appointments,
     rangeStart,
     rangeEnd,
-    sessionMinutes: professional.sessionMinutes,
+    sessionMinutes: options?.sessionMinutes ?? professional.sessionMinutes,
+    bufferMinutes: options?.bufferMinutes ?? professional.bufferMinutes,
     now: options?.now,
     ignoreAppointmentId: options?.ignoreAppointmentId,
   })

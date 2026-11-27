@@ -1,8 +1,10 @@
+import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Logo } from "@/components/logo"
 import { SlotPicker, type SlotGroup } from "@/components/slot-picker"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { accessOf } from "@/lib/billing"
 import { prisma } from "@/lib/db"
 import { dayTitle, formatBRL, formatTime, initials } from "@/lib/format"
 import { loadSchedule } from "@/lib/schedule"
@@ -20,14 +22,18 @@ export default async function PublicPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ nome?: string; email?: string; telefone?: string }>
+  searchParams: Promise<{ nome?: string; email?: string; telefone?: string; servico?: string }>
 }) {
   const { slug } = await params
   const query = await searchParams
   const today = saoPauloDate(new Date())
-  const professional = await prisma.professional.findUnique({ where: { slug }, include: { user: true } })
-  if (!professional) notFound()
-  const schedule = await loadSchedule(prisma, professional.id, today, addDays(today, 14))
+  const professional = await prisma.professional.findUnique({ where: { slug }, include: { user: true, services: { where: { active: true }, orderBy: { createdAt: "asc" } } } })
+  if (!professional || !professional.published) notFound()
+  const service = professional.services.find((item) => item.id === query.servico) ?? professional.services[0]
+  const schedule = await loadSchedule(prisma, professional.id, today, addDays(today, 14), {
+    sessionMinutes: service?.durationMinutes,
+  })
+  const open = accessOf(professional) === "full"
   const groups: SlotGroup[] = (schedule?.days ?? []).map((day) => ({
     date: day.date,
     label: dayTitle(day.date),
@@ -50,15 +56,19 @@ export default async function PublicPage({
         <section className="overflow-hidden rounded-3xl border border-border bg-card">
           <div className="h-24" style={{ background: professional.accent }} />
           <div className="px-5 pb-6">
-            <div className="-mt-8 grid h-16 w-16 place-items-center rounded-2xl bg-card font-serif text-xl shadow-sm" style={{ color: professional.accent }}>
-              {initials(professional.user.name)}
-            </div>
+            {professional.photoUrl ? (
+              <Image src={professional.photoUrl} alt={professional.user.name} width={64} height={64} unoptimized className="-mt-8 h-16 w-16 rounded-2xl object-cover shadow-sm" />
+            ) : (
+              <div className="-mt-8 grid h-16 w-16 place-items-center rounded-2xl bg-card font-serif text-xl shadow-sm" style={{ color: professional.accent }}>
+                {initials(professional.user.name)}
+              </div>
+            )}
             <p className="mt-4 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{professional.professionLabel} · {professional.city}</p>
             <h1 className="mt-1 font-serif text-4xl tracking-tight md:text-5xl">{professional.user.name}</h1>
             <p className="mt-3 text-lg">{professional.headline}</p>
             <p className="mt-4 max-w-prose leading-relaxed text-muted-foreground">{professional.bio}</p>
             <div className="mt-5 flex flex-wrap gap-2 text-sm">
-              <span className="rounded-full bg-secondary px-3 py-1">{formatBRL(professional.sessionPriceCents)} · {professional.sessionMinutes} min</span>
+              <span className="rounded-full bg-secondary px-3 py-1">{formatBRL(service?.priceCents ?? professional.sessionPriceCents)} · {service?.durationMinutes ?? professional.sessionMinutes} min{service ? ` · ${service.mode === "ONLINE" ? "online" : "presencial"}` : ""}</span>
               {professional.registry ? <span className="rounded-full bg-secondary px-3 py-1">{professional.registry}</span> : null}
             </div>
           </div>
@@ -67,14 +77,29 @@ export default async function PublicPage({
         <section className="mt-8">
           <h2 className="font-serif text-3xl">Horários</h2>
           <p className="mt-2 text-sm text-muted-foreground">Ocupado significa que outra pessoa já ficou com aquele horário. A reserva trava o horário no mesmo instante, antes mesmo do Pix.</p>
+          {professional.services.length > 1 ? (
+            <div className="mt-4 flex gap-2 overflow-x-auto">
+              {professional.services.map((item) => (
+                <Link key={item.id} href={`/p/${professional.slug}?servico=${item.id}`} className="shrink-0 rounded-full border border-border bg-card px-3 py-2 text-sm font-bold">
+                  {item.name} · {formatBRL(item.priceCents)}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+          <p className="mt-3 text-sm text-muted-foreground">{professional.cancelPolicy}</p>
           <div className="mt-5">
-            <SlotPicker
-              groups={groups}
-              action={bookPublic}
-              hidden={{ professionalId: professional.id }}
-              defaults={{ name: query.nome ?? "", email: query.email ?? "", phone: query.telefone ?? "" }}
-              submitLabel="Reservar e gerar Pix"
-            />
+            {open ? (
+              <SlotPicker
+                groups={groups}
+                action={bookPublic}
+                hidden={{ professionalId: professional.id, ...(service ? { serviceId: service.id } : {}) }}
+                defaults={{ name: query.nome ?? "", email: query.email ?? "", phone: query.telefone ?? "" }}
+                submitLabel="Reservar e gerar Pix"
+                requireConsent
+              />
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border bg-card px-4 py-8 text-sm">A agenda está pausada no momento. Seus horários já marcados continuam valendo.</p>
+            )}
           </div>
         </section>
       </main>

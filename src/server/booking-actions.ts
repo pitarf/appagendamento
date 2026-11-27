@@ -17,6 +17,10 @@ export async function bookPublic(_state: ActionState, formData: FormData): Promi
   if (name.length < 3) return { error: "Informe seu nome." }
   if (!email.includes("@")) return { error: "Informe um e-mail para o lembrete e o link da sessão." }
   if (phone.replace(/\D/g, "").length < 10) return { error: "Informe um telefone com DDD." }
+  if (formData.get("consent") !== "on") return { error: "É preciso aceitar os termos e a política de privacidade para reservar." }
+  const { consumeLimit, clientIp } = await import("@/lib/ratelimit")
+  const limit = await consumeLimit(`book:${await clientIp()}`, 20, 60 * 60 * 1000)
+  if (!limit.ok) return { error: "Muitas reservas a partir desta rede. Tente de novo em alguns minutos." }
 
   const session = await getSession()
   let paymentId = ""
@@ -25,6 +29,9 @@ export async function bookPublic(_state: ActionState, formData: FormData): Promi
       professionalId,
       startsAt,
       client: { name, email, phone, userId: session?.role === "CLIENT" ? session.uid : null },
+      serviceId: String(formData.get("serviceId") ?? "") || undefined,
+      enforceNotice: true,
+      consentAt: new Date(),
     })
     if (session?.role === "CLIENT" && booking.client.email === email && !booking.client.userId) {
       await prisma.client.update({ where: { id: booking.client.id }, data: { userId: session.uid } })
@@ -39,6 +46,13 @@ export async function bookPublic(_state: ActionState, formData: FormData): Promi
 
 export async function cancelByToken(formData: FormData) {
   const manageToken = String(formData.get("manageToken") ?? "")
+  const current = await prisma.appointment.findUnique({ where: { manageToken }, include: { professional: true } })
+  if (current && current.status !== "CANCELLED" && current.status !== "COMPLETED") {
+    const limit = current.startsAt.getTime() - current.professional.cancelHours * 60 * 60 * 1000
+    if (Date.now() > limit) {
+      redirect(`/consulta/${manageToken}?erro=${encodeURIComponent(`O cancelamento pelo link vale até ${current.professional.cancelHours} horas antes. Fale com o profissional.`)}`)
+    }
+  }
   let message = ""
   try {
     await cancelAppointment(prisma, { manageToken })

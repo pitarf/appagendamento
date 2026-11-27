@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation"
 import { actionError, type ActionState } from "@/lib/action-state"
+import { encryptNote } from "@/lib/crypto"
 import { attachBookingReminders, bookSlot, cancelAppointment, completeAppointment } from "@/lib/booking"
 import { prisma } from "@/lib/db"
 import { WEEKDAYS } from "@/lib/labels"
@@ -99,7 +100,7 @@ export async function createClient(_state: ActionState, formData: FormData): Pro
         email,
         phone: phone || null,
         priceCents,
-        privateNotes: notes,
+        privateNotes: encryptNote(notes),
       },
     })
   } catch {
@@ -123,7 +124,7 @@ export async function updateClient(_state: ActionState, formData: FormData): Pro
   try {
     const updated = await prisma.client.updateMany({
       where: { id, professionalId: professional.id },
-      data: { name, email: emailRaw || null, phone: phone || null, priceCents, privateNotes: notes },
+      data: { name, email: emailRaw || null, phone: phone || null, priceCents, privateNotes: encryptNote(notes) },
     })
     if (updated.count === 0) return { error: "Cliente não encontrado." }
   } catch {

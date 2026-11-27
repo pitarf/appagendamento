@@ -1,20 +1,20 @@
 import assert from "node:assert/strict"
 import { execSync } from "node:child_process"
-import { mkdtempSync } from "node:fs"
-import { tmpdir } from "node:os"
 import path from "node:path"
 import { after, before, describe, test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { PrismaClient } from "@prisma/client"
 import { bookSlot, cancelAppointment, rescheduleAppointment } from "../src/lib/booking"
-import { PlanLimitError, SlotTakenError, SlotUnavailableError } from "../src/lib/errors"
+import { BillingBlockedError, PlanLimitError, SlotTakenError, SlotUnavailableError } from "../src/lib/errors"
+import { applyAsaasWebhook } from "../src/lib/payments/events"
+import { decryptNote, encryptNote } from "../src/lib/crypto"
 import { openBalanceCents, splitAmount } from "../src/lib/money"
 import { markPaymentPaid } from "../src/lib/payments/confirm"
 import { buildSchedule } from "../src/lib/slots"
 import { zonedTimeToUtc } from "../src/lib/time"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const databaseUrl = `file:${path.join(mkdtempSync(path.join(tmpdir(), "liora-")), "test.db")}`
+const databaseUrl = "postgresql://liora:liora@localhost:5432/liora_test"
 process.env.DATABASE_URL = databaseUrl
 process.env.PAYMENT_PROVIDER = "mock"
 process.env.PLATFORM_FEE_PERCENT = "3"
@@ -25,7 +25,8 @@ let db: PrismaClient
 const now = new Date("2026-11-01T12:00:00.000Z")
 
 before(async () => {
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  execSync(`psql "${databaseUrl}" -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"`, { stdio: "pipe" })
+  execSync("npx prisma migrate deploy", {
     cwd: root,
     env: { ...process.env, DATABASE_URL: databaseUrl },
     stdio: "pipe",
@@ -35,7 +36,7 @@ before(async () => {
 })
 
 after(async () => {
-  await db.$disconnect()
+  await db?.$disconnect()
 })
 
 test("a grade esconde folga e marca horário ocupado", () => {
@@ -192,5 +193,25 @@ describe("reserva concorrente", { concurrency: false }, () => {
       now,
     })
     assert.ok(still.appointment.id)
+
+    await db.professional.update({ where: { id: professional.id }, data: { billingStatus: "PAST_DUE", periodEndsAt: new Date("2020-01-01T00:00:00.000Z") } })
+    await assert.rejects(
+      () => bookSlot(db, { professionalId: professional.id, clientId: client.id, startsAt: zonedTimeToUtc("2026-12-02", 9 * 60), now }),
+      (error: unknown) => error instanceof BillingBlockedError,
+    )
+
+    const pending = await db.payment.findFirst({ where: { professionalId: professional.id, status: "PENDING" } })
+    assert.ok(pending)
+    await db.payment.update({ where: { id: pending.id }, data: { provider: "asaas", providerChargeId: "pay_asaas_teste" } })
+    await applyAsaasWebhook(db, { event: "PAYMENT_CONFIRMED", payment: { id: "pay_asaas_teste" } })
+    const confirmedPay = await db.payment.findUniqueOrThrow({ where: { id: pending.id } })
+    assert.equal(confirmedPay.status, "PAID")
   })
+})
+
+test("anotação privada volta legível só com a chave", () => {
+  const secret = encryptNote("não citar a família")
+  assert.equal(secret.startsWith("enc:v1:"), true)
+  assert.equal(decryptNote(secret), "não citar a família")
+  assert.equal(secret.includes("família"), false)
 })

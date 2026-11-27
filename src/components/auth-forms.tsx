@@ -5,7 +5,6 @@ import { useActionState } from "react"
 import { Alert } from "@/components/blocks"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
 import type { ActionState } from "@/lib/action-state"
 import { login, register } from "@/server/auth-actions"
 
@@ -22,6 +21,7 @@ export function LoginForm({ next }: { next?: string }) {
         Senha
         <Input name="password" type="password" autoComplete="current-password" required />
       </label>
+      <p className="text-sm"><a className="text-primary" href="/recuperar">Esqueci a senha</a></p>
       {state.error ? <Alert>{state.error}</Alert> : null}
       <Button className="w-full" disabled={pending}>
         {pending ? "Entrando…" : "Entrar"}
@@ -44,29 +44,11 @@ export function RegisterForm() {
       </label>
       <label className="block space-y-1.5 text-sm">
         Senha
-        <Input name="password" type="password" minLength={8} required />
+        <Input name="password" type="password" minLength={8} autoComplete="new-password" required />
       </label>
-      <label className="block space-y-1.5 text-sm">
-        Profissão
-        <Select name="profession" defaultValue="PSYCHOLOGIST">
-          <option value="NUTRITIONIST">Nutricionista</option>
-          <option value="PSYCHOLOGIST">Psicólogo</option>
-          <option value="TRAINER">Personal trainer</option>
-        </Select>
-      </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block space-y-1.5 text-sm">
-          Cidade
-          <Input name="city" defaultValue="São Paulo" required />
-        </label>
-        <label className="block space-y-1.5 text-sm">
-          Valor da sessão
-          <Input name="price" inputMode="decimal" placeholder="180,00" required />
-        </label>
-      </div>
-      <label className="block space-y-1.5 text-sm">
-        Link público
-        <Input name="slug" placeholder="seu-nome" />
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" name="terms" required className="mt-1 h-4 w-4" />
+        <span>Aceito os <a className="text-primary" href="/termos">termos</a> e a <a className="text-primary" href="/privacidade">política de privacidade</a>.</span>
       </label>
       {state.error ? <Alert>{state.error}</Alert> : null}
       <Button className="w-full" disabled={pending}>

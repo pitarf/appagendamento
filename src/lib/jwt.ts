@@ -4,7 +4,7 @@ export const COOKIE = "liora_session"
 
 export type SessionPayload = {
   uid: string
-  role: "PROFESSIONAL" | "CLIENT"
+  role: "PROFESSIONAL" | "CLIENT" | "SUPERADMIN"
   name: string
 }
 
@@ -39,7 +39,7 @@ export async function readSession(token: string | undefined | null): Promise<Ses
     const { payload } = await jwtVerify(token, key())
     const role = payload.role
     const name = payload.name
-    if ((role !== "PROFESSIONAL" && role !== "CLIENT") || typeof name !== "string" || !payload.sub) return null
+    if ((role !== "PROFESSIONAL" && role !== "CLIENT" && role !== "SUPERADMIN") || typeof name !== "string" || !payload.sub) return null
     return { uid: payload.sub, role, name }
   } catch {
     return null

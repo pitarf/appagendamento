@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client"
-import { PlanLimitError, SlotTakenError, SlotUnavailableError } from "./errors"
+import { accessOf } from "./billing"
+import { BillingBlockedError, PlanLimitError, SlotTakenError, SlotUnavailableError } from "./errors"
 import { splitAmount } from "./money"
 import { getPaymentProvider } from "./payments"
 import { planLimit } from "./plans"
@@ -39,7 +40,7 @@ async function withRetry<T>(run: () => Promise<T>) {
   throw last
 }
 
-async function assertOpenSlot(tx: Tx, input: { professionalId: string; startsAt: Date; now: Date; ignoreAppointmentId?: string }) {
+async function assertOpenSlot(tx: Tx, input: { professionalId: string; startsAt: Date; now: Date; ignoreAppointmentId?: string; sessionMinutes?: number }) {
   const professional = await tx.professional.findUnique({
     where: { id: input.professionalId },
     include: { rules: true, user: true },
@@ -64,16 +65,19 @@ async function assertOpenSlot(tx: Tx, input: { professionalId: string; startsAt:
     appointments,
     rangeStart: date,
     rangeEnd: date,
-    sessionMinutes: professional.sessionMinutes,
+    sessionMinutes: input.sessionMinutes ?? professional.sessionMinutes,
+    bufferMinutes: professional.bufferMinutes,
     now: input.now,
     ignoreAppointmentId: input.ignoreAppointmentId,
   })
-  const endsAt = new Date(input.startsAt.getTime() + professional.sessionMinutes * 60_000)
+  const minutes = input.sessionMinutes ?? professional.sessionMinutes
+  const endsAt = new Date(input.startsAt.getTime() + minutes * 60_000)
   const slot = day?.times.find((time) => time.startsAt.getTime() === input.startsAt.getTime())
   if (!day || day.off || !slot?.available) throw new SlotUnavailableError()
   const overlap = appointments.some((appointment) => {
     if (appointment.id === input.ignoreAppointmentId) return false
-    return input.startsAt < appointment.endsAt && endsAt > appointment.startsAt
+    const busyEnd = new Date(appointment.endsAt.getTime() + professional.bufferMinutes * 60_000)
+    return input.startsAt < busyEnd && endsAt > appointment.startsAt
   })
   if (overlap) throw new SlotTakenError()
   return { professional, endsAt }
@@ -86,6 +90,9 @@ export type BookInput = {
   settlement?: "pix" | "paid"
   clientId?: string
   client?: { name: string; email: string; phone?: string | null; userId?: string | null }
+  serviceId?: string
+  enforceNotice?: boolean
+  consentAt?: Date | null
 }
 
 export async function bookSlot(db: PrismaClient, input: BookInput) {
@@ -93,6 +100,15 @@ export async function bookSlot(db: PrismaClient, input: BookInput) {
   const settlement = input.settlement ?? "pix"
   const preview = await db.professional.findUnique({ where: { id: input.professionalId } })
   if (!preview) throw new SlotUnavailableError()
+  if (accessOf(preview, now) === "blocked") throw new BillingBlockedError()
+
+  let sessionMinutes = preview.sessionMinutes
+  if (input.serviceId) {
+    const service = await db.service.findFirst({ where: { id: input.serviceId, professionalId: preview.id, active: true } })
+    if (!service) throw new SlotUnavailableError()
+    sessionMinutes = service.durationMinutes
+  }
+  const gateNow = input.enforceNotice ? new Date(now.getTime() + preview.minNoticeHours * 60 * 60 * 1000) : now
 
   const email = input.client?.email.trim().toLowerCase()
   const existing = input.clientId
@@ -104,11 +120,14 @@ export async function bookSlot(db: PrismaClient, input: BookInput) {
   if (existing?.archived) throw new SlotUnavailableError()
 
   const date = saoPauloDate(input.startsAt)
-  const previewSchedule = await loadSchedule(db, input.professionalId, date, date, { now })
+  const previewSchedule = await loadSchedule(db, input.professionalId, date, date, { now: gateNow, sessionMinutes })
   const open = previewSchedule?.days[0]?.times.find((time) => time.startsAt.getTime() === input.startsAt.getTime())
   if (!open?.available) throw new SlotUnavailableError()
 
-  const priceCents = existing?.priceCents ?? preview.sessionPriceCents
+  const service = input.serviceId
+    ? await db.service.findFirst({ where: { id: input.serviceId, professionalId: preview.id, active: true } })
+    : null
+  const priceCents = existing?.priceCents ?? service?.priceCents ?? preview.sessionPriceCents
   const split = splitAmount(priceCents)
   const dueDate = saoPauloDate(input.startsAt)
   const charge =
@@ -126,7 +145,7 @@ export async function bookSlot(db: PrismaClient, input: BookInput) {
   try {
     return await withRetry(() =>
       db.$transaction(async (tx) => {
-        const { professional, endsAt } = await assertOpenSlot(tx, { professionalId: input.professionalId, startsAt: input.startsAt, now })
+        const { professional, endsAt } = await assertOpenSlot(tx, { professionalId: input.professionalId, startsAt: input.startsAt, now: gateNow, sessionMinutes })
         let client = existing
           ? await tx.client.findFirst({ where: { id: existing.id, professionalId: input.professionalId } })
           : email
@@ -157,6 +176,8 @@ export async function bookSlot(db: PrismaClient, input: BookInput) {
             endsAt,
             status: settlement === "paid" ? "CONFIRMED" : "PENDING_PAYMENT",
             priceCents,
+            serviceId: input.serviceId,
+            consentAt: input.consentAt,
             activeSlotKey: slotKey(input.professionalId, input.startsAt),
           },
         })

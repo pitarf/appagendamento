@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Plus_Jakarta_Sans } from "next/font/google"
 import { connection } from "next/server"
+import { Analytics } from "@/components/analytics"
 import { AppToaster } from "@/components/toaster"
 import { ThemeProvider } from "@/components/theme-provider"
 import "./globals.css"
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </a>
         <ThemeProvider>
           <div id="conteudo">{children}</div>
+          <Analytics />
           <AppToaster />
         </ThemeProvider>
       </body>

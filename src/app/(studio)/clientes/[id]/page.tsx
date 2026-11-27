@@ -5,6 +5,7 @@ import { ClientEditForm, PackageForm } from "@/components/pro-forms"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { prisma } from "@/lib/db"
+import { decryptNote } from "@/lib/crypto"
 import { formatBRL, formatDateTime, formatPhone } from "@/lib/format"
 import { appointmentStatusLabel } from "@/lib/labels"
 import { openBalanceCents, reaisInput } from "@/lib/money"
@@ -48,7 +49,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               email: client.email ?? "",
               phone: client.phone ?? "",
               price: client.priceCents != null ? reaisInput(client.priceCents) : "",
-              privateNotes: client.privateNotes,
+              privateNotes: decryptNote(client.privateNotes),
             }}
           />
           <form action={setClientArchived} className="mt-4">

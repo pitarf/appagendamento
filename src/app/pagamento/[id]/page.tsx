@@ -51,6 +51,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
         <div className="mt-4">
           <Badge tone={paid ? "ok" : "warn"}>{paymentStatusLabel(payment.status)}</Badge>
         </div>
+        {!paid && payment.provider === "mock" && !qr ? <div className="mt-6"><PayButton paymentId={payment.id} /></div> : null}
         {!paid && qr ? (
           <div className="mt-6 rounded-3xl border border-border bg-card p-5">
             <div className="mx-auto w-fit rounded-2xl bg-white p-3">

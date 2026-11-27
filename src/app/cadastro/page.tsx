@@ -13,9 +13,9 @@ export default function RegisterPage() {
         <ThemeToggle />
       </div>
       <div className="py-8">
-        <h1 className="font-serif text-4xl">Abrir seu consultório</h1>
+        <h1 className="text-4xl">14 dias para testar a agenda</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Você começa no plano Start, com até 10 clientes. <Link href="/entrar" className="text-primary">Já tenho conta</Link>
+          Sem cartão agora. Depois você escolhe o plano. <Link href="/entrar" className="text-primary">Já tenho conta</Link>
         </p>
         <div className="mt-6">
           <RegisterForm />

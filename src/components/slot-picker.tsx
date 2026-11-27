@@ -22,12 +22,14 @@ export function SlotPicker({
   hidden,
   defaults,
   submitLabel,
+  requireConsent,
 }: {
   groups: SlotGroup[]
   action: (state: ActionState, data: FormData) => Promise<ActionState>
   hidden: Record<string, string>
   defaults?: { name?: string; email?: string; phone?: string }
   submitLabel: string
+  requireConsent?: boolean
 }) {
   const router = useRouter()
   const first = groups.find((group) => group.times.some((time) => time.available)) ?? groups[0]
@@ -109,6 +111,14 @@ export function SlotPicker({
             </label>
           </div>
         </div>
+      ) : null}
+      {requireConsent ? (
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input type="checkbox" name="consent" required className="mt-1 h-4 w-4" />
+          <span>
+            Aceito os <a className="text-primary" href="/termos">termos</a> e a <a className="text-primary" href="/privacidade">política de privacidade</a>, e autorizo o uso dos meus dados para esta reserva.
+          </span>
+        </label>
       ) : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
       <Button disabled={pending || !iso}>{pending ? "Salvando…" : submitLabel}</Button>

@@ -95,18 +95,32 @@ export const asaasProvider: PaymentProvider = {
   async startPlatformPlan(input: PlanChargeInput) {
     const customer = await customerId({ name: input.payerName, email: input.payerEmail })
     const today = new Date().toISOString().slice(0, 10)
+    const billingType = input.billingType ?? "PIX"
     const subscription = await asaas<{ id: string }>("/subscriptions", {
       method: "POST",
       body: JSON.stringify({
         customer,
-        billingType: "PIX",
+        billingType,
         value: reais(input.amountCents),
         nextDueDate: today,
-        cycle: "MONTHLY",
+        cycle: input.cycle ?? "MONTHLY",
         description: `Plano Liora ${input.plan}`,
         externalReference: `plan_${input.professionalId}_${input.plan}`,
       }),
     })
-    return { provider: "asaas", providerSubscriptionId: subscription.id, status: "ACTIVE" }
+    const payments = await asaas<{ data?: { id: string; invoiceUrl?: string }[] }>(`/subscriptions/${subscription.id}/payments`)
+    const first = payments.data?.[0]
+    let pixCopyPaste: string | undefined
+    if (first && billingType === "PIX") {
+      const qr = await asaas<{ payload?: string }>(`/payments/${first.id}/pixQrCode`)
+      pixCopyPaste = qr.payload
+    }
+    return {
+      provider: "asaas" as const,
+      providerSubscriptionId: subscription.id,
+      status: "PENDING" as const,
+      checkoutUrl: first?.invoiceUrl,
+      pixCopyPaste,
+    }
   },
 }

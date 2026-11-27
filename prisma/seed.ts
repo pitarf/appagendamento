@@ -1,4 +1,5 @@
 import { hash } from "bcryptjs"
+import { encryptNote } from "../src/lib/crypto"
 import { PrismaClient } from "@prisma/client"
 import { buildSchedule, type ExceptionBlock, type Rule } from "../src/lib/slots"
 import { buildMockPixPayload } from "../src/lib/payments/mock"
@@ -50,6 +51,9 @@ function futureStarts(rules: Rule[], exceptions: ExceptionBlock[], sessionMinute
 }
 
 async function reset() {
+  await prisma.authToken.deleteMany()
+  await prisma.rateLimit.deleteMany()
+  await prisma.planSetting.deleteMany()
   await prisma.reminder.deleteMany()
   await prisma.payment.deleteMany()
   await prisma.appointment.deleteMany()
@@ -210,6 +214,25 @@ async function main() {
     })
   }
 
+  await prisma.planSetting.createMany({
+    data: [
+      { id: "START", name: "Start", monthlyPriceCents: 4900, annualDiscountPercent: 20, maxClients: 10, description: "Para quem está abrindo a agenda." },
+      { id: "MEDIO", name: "Médio", monthlyPriceCents: 9900, annualDiscountPercent: 20, maxClients: 30, description: "Para o consultório que já tem ritmo." },
+      { id: "PRO", name: "Pro", monthlyPriceCents: 17900, annualDiscountPercent: 20, maxClients: 100, description: "Para quem atende a semana inteira." },
+      { id: "BUSINESS", name: "Business", monthlyPriceCents: 39900, annualDiscountPercent: 20, maxClients: 1000, description: "Para estúdios e equipes." },
+    ],
+  })
+  if (process.env.SUPERADMIN_EMAIL && process.env.SUPERADMIN_PASSWORD) {
+    await prisma.user.create({
+      data: {
+        email: process.env.SUPERADMIN_EMAIL,
+        name: "Rafael",
+        passwordHash: await hash(process.env.SUPERADMIN_PASSWORD, 8),
+        role: "SUPERADMIN",
+        emailVerifiedAt: new Date(),
+      },
+    })
+  }
   await dispatchDueReminders(prisma)
   console.log("Seed pronto. Senha dos usuários demo: demo1234")
 }
@@ -248,6 +271,13 @@ async function createProfessional(input: {
       city: input.city,
       sessionPriceCents: input.sessionPriceCents,
       sessionMinutes: input.sessionMinutes,
+      onboardingComplete: true,
+      published: true,
+      billingStatus: "ACTIVE",
+      periodEndsAt: input.periodEnd,
+      services: {
+        create: [{ name: "Sessão", durationMinutes: input.sessionMinutes, priceCents: input.sessionPriceCents, mode: "IN_PERSON" }],
+      },
       plan: input.plan,
       planStatus: "ACTIVE",
       accent: input.accent,
@@ -278,7 +308,7 @@ async function createClient(
       email: input.email,
       phone: input.phone,
       priceCents: input.priceCents,
-      privateNotes: input.notes,
+      privateNotes: encryptNote(input.notes),
     },
   })
 }

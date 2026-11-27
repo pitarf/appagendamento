@@ -24,10 +24,12 @@ export function buildSchedule(input: {
   rangeStart: string
   rangeEnd: string
   sessionMinutes: number
+  bufferMinutes?: number
   now?: Date
   ignoreAppointmentId?: string
 }) {
   const now = input.now ?? new Date()
+  const bufferMs = (input.bufferMinutes ?? 0) * 60_000
   const days: ScheduleDay[] = []
 
   for (const date of eachDate(input.rangeStart, input.rangeEnd)) {
@@ -61,7 +63,8 @@ export function buildSchedule(input: {
         const busy = input.appointments.some((appointment) => {
           if (appointment.status === "CANCELLED") return false
           if (input.ignoreAppointmentId && appointment.id === input.ignoreAppointmentId) return false
-          return overlaps(startsAt, endsAt, appointment.startsAt, appointment.endsAt)
+          const busyEnd = new Date(appointment.endsAt.getTime() + bufferMs)
+          return overlaps(startsAt, endsAt, appointment.startsAt, busyEnd)
         })
         times.push({ startsAt, endsAt, available: !busy })
       }

@@ -1,4 +1,4 @@
-import { PlanLimitError, SlotTakenError, SlotUnavailableError } from "./errors"
+import { BillingBlockedError, PlanLimitError, SlotTakenError, SlotUnavailableError } from "./errors"
 
 export type ActionState = { error?: string; ok?: string }
 
@@ -8,6 +8,9 @@ export function actionError(error: unknown): ActionState {
   }
   if (error instanceof SlotUnavailableError) {
     return { error: "Esse horário não está disponível." }
+  }
+  if (error instanceof BillingBlockedError) {
+    return { error: "A assinatura está vencida. Regularize em Faturamento para voltar a receber horários. Seus dados continuam salvos." }
   }
   if (error instanceof PlanLimitError) {
     return { error: `O plano permite até ${error.limit} clientes e esse limite já foi atingido.` }

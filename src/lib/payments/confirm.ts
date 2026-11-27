@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client"
+import { activatePlan } from "../billing"
 import { scheduleForAppointment } from "../reminders"
 
 export async function markPaymentPaid(db: PrismaClient, paymentId: string, source: "mock" | "webhook") {
@@ -17,6 +18,16 @@ export async function markPaymentPaid(db: PrismaClient, paymentId: string, sourc
       await tx.appointment.update({ where: { id: payment.appointment.id }, data: { status: "CONFIRMED" } })
     }
   })
+
+  if (payment.kind === "PLATFORM_PLAN" && payment.planCode) {
+    await activatePlan(db, {
+      professionalId: payment.professionalId,
+      plan: payment.planCode,
+      interval: payment.billingInterval === "YEARLY" ? "YEARLY" : "MONTHLY",
+      provider: payment.provider,
+      providerSubscriptionId: payment.providerChargeId,
+    })
+  }
 
   if (payment.appointment && payment.appointment.status === "PENDING_PAYMENT") {
     await db.reminder.deleteMany({ where: { appointmentId: payment.appointment.id, status: "SCHEDULED", kind: "DUE" } })

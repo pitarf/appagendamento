@@ -3,50 +3,97 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-/// Profissional ou cliente final. O login de demonstração só aceita isDemo.
+/// Profissional, cliente final ou dono da plataforma.
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  role         String
-  isDemo       Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id              String    @id @default(cuid())
+  email           String    @unique
+  name            String
+  passwordHash    String
+  role            String
+  isDemo          Boolean   @default(false)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime  @default(now())
 
   professional Professional?
   clients      Client[]
+  tokens       AuthToken[]
+}
+
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
 }
 
 model Professional {
-  id                String   @id @default(cuid())
-  userId            String   @unique
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  slug              String   @unique
-  profession        String
-  professionLabel   String
-  headline          String
-  bio               String
-  registry          String?
-  city              String
-  sessionPriceCents Int
-  sessionMinutes    Int      @default(50)
-  plan              String   @default("START")
-  planStatus        String   @default("ACTIVE")
-  walletId          String?
-  accent            String   @default("#0f6e62")
-  createdAt         DateTime @default(now())
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug               String    @unique
+  profession         String
+  professionLabel    String
+  headline           String
+  bio                String
+  registry           String?
+  city               String
+  sessionPriceCents  Int
+  sessionMinutes     Int       @default(50)
+  plan               String    @default("MEDIO")
+  planStatus         String    @default("ACTIVE")
+  billingStatus      String    @default("ACTIVE")
+  trialEndsAt        DateTime?
+  periodEndsAt       DateTime?
+  walletId           String?
+  accent             String    @default("#ff4d4d")
+  photoUrl           String?
+  onboardingComplete Boolean   @default(false)
+  published          Boolean   @default(true)
+  minNoticeHours     Int       @default(2)
+  bufferMinutes      Int       @default(0)
+  cancelHours        Int       @default(12)
+  cancelPolicy       String    @default("Cancelamento grátis até 12 horas antes. Depois disso, a sessão pode ser cobrada.")
+  createdAt          DateTime  @default(now())
 
-  rules          AvailabilityRule[]
-  exceptions     AvailabilityException[]
-  clients        Client[]
-  appointments   Appointment[]
-  payments       Payment[]
-  packages       Package[]
-  subscriptions  PlatformSubscription[]
+  rules         AvailabilityRule[]
+  exceptions    AvailabilityException[]
+  services      Service[]
+  clients       Client[]
+  appointments  Appointment[]
+  payments      Payment[]
+  packages      Package[]
+  subscriptions PlatformSubscription[]
+}
+
+model Service {
+  id               String       @id @default(cuid())
+  professionalId   String
+  professional     Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  name             String
+  durationMinutes  Int
+  priceCents       Int
+  mode             String
+  active           Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  appointments     Appointment[]
+
+  @@index([professionalId, active])
 }
 
 model AvailabilityRule {
@@ -60,7 +107,6 @@ model AvailabilityRule {
   @@index([professionalId, weekday])
 }
 
-/// Folga do dia (OFF, sem horários) ou bloqueio parcial (BLOCK).
 model AvailabilityException {
   id             String       @id @default(cuid())
   professionalId String
@@ -102,14 +148,16 @@ model Appointment {
   professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
   clientId       String
   client         Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  serviceId      String?
+  service        Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   startsAt       DateTime
   endsAt         DateTime
   status         String
   priceCents     Int
   /// Preenchida só enquanto a sessão ocupa a agenda. Nula no cancelamento.
-  /// O índice único rejeita duas reservas ativas com o mesmo início.
   activeSlotKey  String?      @unique
   manageToken    String       @unique @default(cuid())
+  consentAt      DateTime?
   createdAt      DateTime     @default(now())
 
   payment   Payment?
@@ -137,6 +185,9 @@ model Payment {
   provider         String
   providerChargeId String?
   pixCopyPaste     String?
+  checkoutUrl      String?
+  planCode         String?
+  billingInterval  String?
   paidAt           DateTime?
   createdAt        DateTime      @default(now())
 
@@ -167,11 +218,22 @@ model PlatformSubscription {
   professionalId         String
   professional           Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
   plan                   String
+  interval               String       @default("MONTHLY")
   status                 String
   provider               String
   providerSubscriptionId String?
+  cancelAtPeriodEnd      Boolean      @default(false)
   currentPeriodEnd       DateTime
   createdAt              DateTime     @default(now())
+}
+
+model PlanSetting {
+  id                     String @id
+  name                   String
+  monthlyPriceCents      Int
+  annualDiscountPercent  Int
+  maxClients             Int
+  description            String
 }
 
 model Reminder {
@@ -186,6 +248,7 @@ model Reminder {
   scheduledFor  DateTime
   recipient     String
   preview       String
+  actionUrl     String?
   createdAt     DateTime     @default(now())
 
   @@index([status, scheduledFor])

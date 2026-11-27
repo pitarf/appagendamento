@@ -31,6 +31,13 @@ export async function requireProfessional() {
   return { session, professional }
 }
 
+export async function requireSuperadmin() {
+  const session = await getSession()
+  if (!session) redirect("/entrar")
+  if (session.role !== "SUPERADMIN") redirect("/painel")
+  return session
+}
+
 export async function requireClient() {
   const session = await getSession()
   if (!session) redirect("/entrar")
