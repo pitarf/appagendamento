@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prisma/client"
 import { activatePlan } from "../billing"
 import { markPaymentPaid } from "./confirm"
-import { fetchMercadoPagoPayment, fetchMercadoPagoPreapproval } from "./mercadopago"
+import { fetchMercadoPagoOrder, fetchMercadoPagoPayment, fetchMercadoPagoPreapproval } from "./mercadopago"
 
 export type RemoteCharge = { status: string; externalReference?: string }
 
@@ -12,10 +12,16 @@ export async function applyMercadoPagoNotification(
   notice: { type?: string; dataId: string },
   deps?: {
     loadPayment?: (id: string) => Promise<RemoteCharge | null>
+    loadOrder?: (id: string) => Promise<RemoteCharge | null>
     loadPreapproval?: (id: string) => Promise<RemoteCharge | null>
   },
 ): Promise<NoticeResult> {
   const type = (notice.type ?? "payment").toLowerCase()
+  if (type === "order") {
+    const remote = await (deps?.loadOrder ?? fetchMercadoPagoOrder)(notice.dataId)
+    if (!remote) return { ok: true as const, missing: true }
+    return applyPayment(db, notice.dataId, remote)
+  }
   if (type.includes("preapproval") || type.includes("subscription")) {
     const remote = await (deps?.loadPreapproval ?? fetchMercadoPagoPreapproval)(notice.dataId)
     if (!remote) return { ok: true as const, missing: true }

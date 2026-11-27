@@ -76,7 +76,7 @@ Start R$ 49, Médio R$ 99, Pro R$ 179, Business R$ 399 por mês. O anual tira 20
 
 ## Mercado Pago, o que criar
 
-A Liora usa a conta do Rafael para a assinatura do plano (Start, Médio, Pro, Business) e a conta de cada profissional, conectada por OAuth, para o Pix e o cartão do cliente. A taxa de 1% sai em `marketplace_fee`, calculada no servidor a partir de `PLATFORM_FEE_PERCENT`.
+A Liora usa a conta do Rafael para a assinatura do plano (Start, Médio, Pro, Business) e a conta de cada profissional, conectada por OAuth, para o Pix e o cartão do cliente. A sessão é uma order do Checkout Pro (`POST /v1/orders`). A taxa de 1% sai em `marketplace_fee`, calculada no servidor a partir de `PLATFORM_FEE_PERCENT`.
 
 1. Crie a conta do Mercado Pago no nome da Liora e conclua o cadastro.
 2. Em Suas integrações, crie uma aplicação com o modelo de marketplace (a aplicação cobra em nome de outros vendedores).

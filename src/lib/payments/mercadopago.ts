@@ -1,11 +1,12 @@
+import { randomUUID } from "node:crypto"
 import { marketplaceFeeReais } from "../money"
-import type { Payer, PaymentProvider, PixChargeInput, PlanChargeInput, RecurringInput } from "./types"
+import type { PaymentProvider, PixChargeInput, PlanChargeInput, RecurringInput } from "./types"
 
 const API = "https://api.mercadopago.com"
 
-type Preference = { id?: string; init_point?: string }
+type Order = { id?: string; checkout_url?: string; status?: string; status_detail?: string; external_reference?: string }
 type Preapproval = { id?: string; init_point?: string }
-type MpError = { message?: string; error?: string }
+type MpError = { message?: string; error?: string; cause?: { description?: string }[] }
 
 function reais(cents: number) {
   return Number((cents / 100).toFixed(2))
@@ -26,14 +27,13 @@ async function mp<T>(path: string, token: string, init?: RequestInit): Promise<T
   })
   const data = (await response.json().catch(() => ({}))) as T & MpError
   if (!response.ok) {
-    throw new Error(data.message || data.error || `Mercado Pago respondeu ${response.status}.`)
+    throw new Error(data.cause?.[0]?.description || data.message || data.error || `Mercado Pago respondeu ${response.status}.`)
   }
   return data
 }
 
-function payer(input: Payer) {
-  const email = input.email?.trim().toLowerCase()
-  return email ? { name: input.name, email } : { name: input.name }
+function money(cents: number) {
+  return reais(cents).toFixed(2)
 }
 
 export const mercadoPagoProvider: PaymentProvider = {
@@ -41,28 +41,36 @@ export const mercadoPagoProvider: PaymentProvider = {
   async createPixCharge(input: PixChargeInput) {
     const token = input.collectorAccessToken
     if (!token) throw new Error("Conecte o Mercado Pago em Configurações para receber de clientes.")
-    const preference = await mp<Preference>("/checkout/preferences", token, {
+    const amount = money(input.amountCents)
+    const email = input.payer.email?.trim().toLowerCase()
+    const order = await mp<Order>("/v1/orders", token, {
       method: "POST",
+      headers: { "X-Idempotency-Key": randomUUID() },
       body: JSON.stringify({
-        items: [{ title: input.description, quantity: 1, currency_id: "BRL", unit_price: reais(input.amountCents) }],
-        payer: payer(input.payer),
-        marketplace_fee: marketplaceFeeReais(input.amountCents),
+        type: "online",
+        processing_mode: "manual",
+        total_amount: amount,
+        description: input.description,
         external_reference: input.externalReference,
-        notification_url: `${appUrl()}/api/webhooks/mercadopago`,
-        back_urls: {
-          success: `${appUrl()}/pagamento/retorno`,
-          pending: `${appUrl()}/pagamento/retorno`,
-          failure: `${appUrl()}/pagamento/retorno`,
+        marketplace_fee: marketplaceFeeReais(input.amountCents).toFixed(2),
+        ...(email ? { payer: { email, name: input.payer.name } } : {}),
+        items: [{ title: input.description, unit_price: amount, quantity: 1 }],
+        config: {
+          online: {
+            success_url: `${appUrl()}/pagamento/retorno`,
+            failure_url: `${appUrl()}/pagamento/retorno`,
+            pending_url: `${appUrl()}/pagamento/retorno`,
+            auto_return: "approved",
+          },
         },
-        auto_return: "approved",
       }),
     })
-    if (!preference.id || !preference.init_point) throw new Error("Mercado Pago não devolveu o checkout.")
+    if (!order.id || !order.checkout_url) throw new Error("Mercado Pago não devolveu o checkout.")
     return {
       provider: "mercadopago",
       providerChargeId: input.externalReference,
       pixCopyPaste: "",
-      checkoutUrl: preference.init_point,
+      checkoutUrl: order.checkout_url,
       status: "PENDING",
     }
   },
@@ -128,6 +136,14 @@ export const mercadoPagoProvider: PaymentProvider = {
       checkoutUrl: preapproval.init_point,
     }
   },
+}
+
+export async function fetchMercadoPagoOrder(id: string) {
+  const token = process.env.MP_ACCESS_TOKEN
+  if (!token) return null
+  const data = await mp<Order>(`/v1/orders/${id}`, token)
+  const approved = data.status === "processed" || data.status_detail === "accredited"
+  return { status: approved ? "approved" : (data.status ?? ""), externalReference: data.external_reference }
 }
 
 export async function fetchMercadoPagoPayment(id: string) {
