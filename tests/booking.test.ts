@@ -17,7 +17,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const databaseUrl = "postgresql://liora:liora@localhost:5432/liora_test"
 process.env.DATABASE_URL = databaseUrl
 process.env.PAYMENT_PROVIDER = "mock"
-process.env.PLATFORM_FEE_PERCENT = "3"
+process.env.PLATFORM_FEE_PERCENT = "1"
 process.env.AUTH_SECRET = "teste"
 process.env.NOTIFIER_PROVIDER = "stub"
 
@@ -73,10 +73,10 @@ test("a grade esconde folga e marca horário ocupado", () => {
   assert.equal(off[0]?.times.length, 0)
 })
 
-test("o split padrão fica em 3%", () => {
-  const split = splitAmount(18000, 3)
-  assert.equal(split.feeCents, 540)
-  assert.equal(split.netCents, 17460)
+test("o split padrão fica em 1%", () => {
+  const split = splitAmount(18000)
+  assert.equal(split.feeCents, 180)
+  assert.equal(split.netCents, 17820)
   const balance = openBalanceCents({
     payments: [{ status: "PENDING", kind: "SESSION", amountCents: 16000 }],
     packages: [{ status: "ACTIVE", monthlyCents: 72000, nextDueAt: new Date("2026-12-20T00:00:00.000Z") }],
@@ -143,8 +143,8 @@ describe("reserva concorrente", { concurrency: false }, () => {
     await cancelAppointment(db, { appointmentId: booked.id, professionalId: professional.id })
     const again = await bookSlot(db, { professionalId: professional.id, clientId: client.id, startsAt, now })
     assert.equal(again.appointment.status, "PENDING_PAYMENT")
-    assert.equal(again.payment.feeCents, 540)
-    assert.equal(again.payment.netCents, 17460)
+    assert.equal(again.payment.feeCents, 180)
+    assert.equal(again.payment.netCents, 17820)
 
     const other = zonedTimeToUtc("2026-11-30", 10 * 60)
     await bookSlot(db, { professionalId: professional.id, clientId: client.id, startsAt: other, now })

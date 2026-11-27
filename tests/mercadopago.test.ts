@@ -4,12 +4,13 @@ import test from "node:test"
 import { marketplaceFeeReais, splitAmount } from "../src/lib/money"
 import { mercadoPagoManifest, verifyMercadoPagoSignature } from "../src/lib/payments/signature"
 
-test("a taxa de 3% vira marketplace_fee em reais", () => {
-  const split = splitAmount(18000, 3)
-  assert.equal(split.feeCents, 540)
-  assert.equal(split.netCents, 17460)
-  assert.equal(marketplaceFeeReais(18000, 3), 5.4)
-  assert.equal(marketplaceFeeReais(100, 3), 0.03)
+test("a taxa de 1% vira marketplace_fee em reais", () => {
+  delete process.env.PLATFORM_FEE_PERCENT
+  const split = splitAmount(18000)
+  assert.equal(split.feeCents, 180)
+  assert.equal(split.netCents, 17820)
+  assert.equal(marketplaceFeeReais(18000), 1.8)
+  assert.equal(marketplaceFeeReais(100), 0.01)
 })
 
 test("a assinatura do webhook do Mercado Pago confere o hmac e rejeita o resto", () => {

@@ -1,6 +1,6 @@
 export function platformFeePercent() {
-  const value = Number(process.env.PLATFORM_FEE_PERCENT ?? "3")
-  if (!Number.isFinite(value) || value < 0 || value > 100) return 3
+  const value = Number(process.env.PLATFORM_FEE_PERCENT ?? "1")
+  if (!Number.isFinite(value) || value < 0 || value > 100) return 1
   return value
 }
 

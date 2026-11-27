@@ -27,7 +27,7 @@ const pains = [
 const benefits = [
   ["Link só seu", "Uma página com a sua cara. O cliente vê o que está livre e marca sozinho."],
   ["Trava de verdade", "O horário ocupado sai para todo mundo, com trava no banco, não só na tela."],
-  ["Pix com split", "A taxa da plataforma fica separada. O restante é do profissional."],
+  ["Pix com split", "A Liora fica com 1%. O restante cai na conta do profissional."],
   ["Privacidade", "Anotações de sessão criptografadas. O cliente não vê, nem no link nem no comprovante."],
 ]
 
@@ -43,6 +43,7 @@ const faqs = [
   ["Serve para psicologia?", "Sim. A anotação privada fica criptografada e não aparece para o cliente."],
   ["E se dois clientes marcarem juntos?", "Só um horário entra. A segunda tentativa recebe o aviso para escolher outro."],
   ["Posso cancelar a assinatura?", "Sim, quando quiser. O período já pago continua até o fim."],
+  ["Qual é a taxa de cada sessão?", "1% do valor pago pelo cliente. O restante cai na conta do Mercado Pago do profissional."],
 ]
 
 export default async function HomePage() {
