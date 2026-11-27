@@ -92,9 +92,9 @@ function AppointmentList({
             </div>
             <Badge tone={item.status === "PENDING_PAYMENT" ? "warn" : item.status === "CONFIRMED" ? "primary" : "neutral"}>{appointmentStatusLabel(item.status)}</Badge>
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-sm">
-            <Link href={`/consulta/${item.manageToken}`} className="text-primary">Remarcar ou cancelar</Link>
-            {item.payment?.status === "PENDING" ? <Link href={`/pagamento/${item.payment.id}`} className="text-primary">Pagar Pix</Link> : null}
+          <div className="mt-3 grid gap-2">
+            <Link href={`/consulta/${item.manageToken}`} className="inline-flex h-12 items-center justify-center rounded-full bg-secondary text-sm font-bold">Remarcar ou cancelar</Link>
+            {item.payment?.status === "PENDING" ? <Link href={`/pagamento/${item.payment.id}`} className="inline-flex h-12 items-center justify-center rounded-full bg-cta text-sm font-bold text-cta-foreground">Pagar Pix</Link> : null}
           </div>
         </li>
       ))}

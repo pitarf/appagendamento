@@ -1,5 +1,8 @@
+import Link from "next/link"
+import { DetailSheet } from "@/components/detail-sheet"
 import { Logo } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { Badge } from "@/components/ui/badge"
 import { prisma } from "@/lib/db"
 import { formatBRL } from "@/lib/format"
 import { requireSuperadmin } from "@/lib/session"
@@ -21,7 +24,7 @@ export default async function AdminPage() {
   const mrr = active.reduce((sum, item) => sum + (price.get(item.plan) ?? 0), 0)
 
   return (
-    <main className="mx-auto min-h-dvh max-w-5xl px-4 py-8">
+    <main className="mx-auto min-h-dvh max-w-5xl overflow-x-clip px-4 py-8 pb-[calc(2rem+env(safe-area-inset-bottom))]">
       <div className="mb-6 flex items-center justify-between">
         <Logo />
         <div className="flex items-center gap-2">
@@ -36,17 +39,53 @@ export default async function AdminPage() {
         <Stat label="Trials" value={String(trials.length)} />
         <Stat label="Inadimplentes" value={String(late.length)} />
       </div>
-      <ul className="mt-8 divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
-        {professionals.length === 0 ? <li className="px-4 py-8 text-sm text-muted-foreground">Nenhum profissional ainda.</li> : null}
+      {professionals.length === 0 ? <p className="mt-8 text-sm text-muted-foreground">Nenhum profissional ainda.</p> : null}
+      <div className="mt-8 space-y-3 md:hidden">
         {professionals.map((item) => (
-          <li key={item.id} className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[1.4fr_0.8fr_0.6fr_0.6fr] sm:items-center">
-            <span><span className="block font-bold">{item.user.name}</span><span className="text-muted-foreground">{item.user.email}</span></span>
-            <span>{item.professionLabel}</span>
-            <span>{item.plan} · {item.billingStatus}</span>
-            <span className="tabular-nums">{item._count.clients} clientes</span>
-          </li>
+          <DetailSheet
+            key={item.id}
+            title={item.user.name}
+            summary={
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-lg font-bold">{item.user.name}</p>
+                  <Badge tone={item.billingStatus === "ACTIVE" ? "ok" : item.billingStatus === "TRIALING" ? "primary" : "warn"}>{item.billingStatus}</Badge>
+                </div>
+                <p className="text-sm">{item.professionLabel} · {item.plan}</p>
+                <p className="text-sm text-muted-foreground">{item._count.clients} clientes</p>
+              </div>
+            }
+          >
+            <p>{item.user.email}</p>
+            <p>{item.professionLabel}</p>
+            <p>Plano {item.plan} · {formatBRL(price.get(item.plan) ?? 0)}/mês</p>
+            <p>{item._count.clients} clientes</p>
+            <p><Link className="font-bold text-primary" href={`/p/${item.slug}`}>Página pública</Link></p>
+          </DetailSheet>
         ))}
-      </ul>
+      </div>
+      <div className="mt-8 hidden overflow-hidden rounded-3xl border border-border bg-card md:block">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3 font-bold">Nome</th>
+              <th className="px-4 py-3 font-bold">Profissão</th>
+              <th className="px-4 py-3 font-bold">Plano</th>
+              <th className="px-4 py-3 font-bold">Clientes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {professionals.map((item) => (
+              <tr key={item.id} className="border-b border-border last:border-0">
+                <td className="px-4 py-3"><span className="block font-bold">{item.user.name}</span><span className="text-muted-foreground">{item.user.email}</span></td>
+                <td className="px-4 py-3">{item.professionLabel}</td>
+                <td className="px-4 py-3">{item.plan} · {item.billingStatus}</td>
+                <td className="px-4 py-3 tabular-nums">{item._count.clients}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   )
 }

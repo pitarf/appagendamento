@@ -34,7 +34,7 @@ export function Shell({
 }) {
   const pathname = usePathname()
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh overflow-x-clip">
       <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <Logo />
@@ -63,18 +63,18 @@ export function Shell({
             ))}
           </nav>
         </aside>
-        <main className="min-w-0 px-4 py-6 pb-28 md:pb-10">{children}</main>
+        <main className="min-w-0 px-4 py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
           {links.map((link) => {
             const Icon = icons[link.icon]
             const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
             return (
-              <li key={link.href}>
-                <Link href={link.href} aria-current={active ? "page" : undefined} className={cn("flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-bold", active ? "text-primary" : "text-muted-foreground")}>
-                  <Icon className="h-5 w-5" aria-hidden />
-                  {link.label}
+              <li key={link.href} className="min-w-0">
+                <Link href={link.href} aria-current={active ? "page" : undefined} className={cn("flex min-h-12 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[11px] font-bold leading-tight", active ? "text-primary" : "text-muted-foreground")}>
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                  <span className="max-w-full truncate">{link.label}</span>
                 </Link>
               </li>
             )

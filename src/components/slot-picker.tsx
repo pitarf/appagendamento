@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Alert } from "@/components/blocks"
+import { StickySubmit } from "@/components/sticky-submit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ActionState } from "@/lib/action-state"
@@ -52,7 +53,21 @@ export function SlotPicker({
         <input key={key} type="hidden" name={key} value={value} />
       ))}
       <input type="hidden" name="startsAt" value={iso} />
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div
+        className="flex flex-wrap gap-2"
+        onTouchStart={(event) => {
+          ;(event.currentTarget as HTMLDivElement).dataset.x = String(event.changedTouches[0]?.clientX ?? 0)
+        }}
+        onTouchEnd={(event) => {
+          const start = Number((event.currentTarget as HTMLDivElement).dataset.x ?? 0)
+          const dx = (event.changedTouches[0]?.clientX ?? 0) - start
+          const index = groups.findIndex((group) => group.date === selected.date)
+          const next = dx < -70 ? groups[index + 1] : dx > 70 ? groups[index - 1] : null
+          if (!next) return
+          setDate(next.date)
+          setIso(next.times.find((time) => time.available)?.iso ?? "")
+        }}
+      >
         {groups.map((group) => (
           <button
             key={group.date}
@@ -62,11 +77,11 @@ export function SlotPicker({
               setIso(group.times.find((time) => time.available)?.iso ?? "")
             }}
             className={cn(
-              "shrink-0 rounded-2xl border px-3 py-2 text-left text-sm font-bold shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
-              group.date === selected.date ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent",
+              "min-h-12 rounded-2xl border px-3 py-2 text-left text-sm font-bold shadow-sm",
+              group.date === selected.date ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
             )}
           >
-            <span className="block max-w-40 truncate">{group.label}</span>
+            <span className="block max-w-36 truncate">{group.label}</span>
             <span className="block text-xs opacity-80">{group.off ? "Folga" : `${group.times.filter((time) => time.available).length} livres`}</span>
           </button>
         ))}
@@ -83,7 +98,7 @@ export function SlotPicker({
               aria-label={time.available ? time.label : `${time.label} ocupado`}
               onClick={() => setIso(time.iso)}
               className={cn(
-                "h-11 rounded-2xl border text-sm font-bold transition-[transform,background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none",
+                "h-14 rounded-2xl border text-base font-bold transition-[transform,background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none",
                 !time.available && "cursor-not-allowed border-border bg-secondary text-muted-foreground line-through",
                 time.available && time.iso === iso && "border-primary bg-primary text-primary-foreground shadow-sm",
                 time.available && time.iso !== iso && "border-border bg-card hover:-translate-y-0.5 hover:border-primary hover:shadow-md motion-reduce:hover:translate-y-0",
@@ -103,11 +118,11 @@ export function SlotPicker({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1.5 text-sm">
               WhatsApp
-              <Input name="phone" defaultValue={defaults.phone} inputMode="tel" required />
+              <Input name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={defaults.phone} required />
             </label>
             <label className="space-y-1.5 text-sm">
               E-mail
-              <Input name="email" type="email" defaultValue={defaults.email} required />
+              <Input name="email" type="email" inputMode="email" autoComplete="email" defaultValue={defaults.email} required />
             </label>
           </div>
         </div>
@@ -121,7 +136,9 @@ export function SlotPicker({
         </label>
       ) : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
-      <Button disabled={pending || !iso}>{pending ? "Salvando…" : submitLabel}</Button>
+      <StickySubmit aboveNav={false}>
+        <Button disabled={pending || !iso}>{pending ? "Salvando…" : submitLabel}</Button>
+      </StickySubmit>
     </form>
   )
 }

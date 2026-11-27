@@ -1,7 +1,9 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
+import { createPortal } from "react-dom"
 import { Alert, Field, Notice } from "@/components/blocks"
+import { StickySubmit } from "@/components/sticky-submit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
@@ -18,6 +20,43 @@ import {
   updateClient,
 } from "@/server/pro-actions"
 import { confirmMockPayment } from "@/server/booking-actions"
+
+function DayHours({
+  day,
+  initial,
+}: {
+  day: { id: number; long: string }
+  initial: Record<string, { on: boolean; start: string; end: string }>
+}) {
+  const isOpen = [1, 2].some((period) => initial[`${day.id}-${period}`]?.on)
+  const [open, setOpen] = useState(isOpen)
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="rounded-3xl border border-border bg-card">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-bold">
+        {day.long}
+        <span className="text-sm font-bold text-muted-foreground">{isOpen ? "Aberto" : "Folga"}</span>
+      </summary>
+      <div className="grid gap-3 px-4 pb-4 md:grid-cols-2">
+        {[1, 2].map((period) => {
+          const key = `${day.id}-${period}`
+          const value = initial[key] ?? { on: false, start: period === 1 ? "09:00" : "14:00", end: period === 1 ? "12:00" : "18:00" }
+          return (
+            <div key={period} className="rounded-2xl bg-secondary/50 p-3">
+              <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+                <input type="checkbox" name={`d${day.id}p${period}`} defaultChecked={value.on} className="h-6 w-6 accent-current" />
+                Período {period}
+              </label>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Input type="time" name={`d${day.id}p${period}s`} defaultValue={value.start} aria-label={`${day.long} período ${period} início`} />
+                <Input type="time" name={`d${day.id}p${period}e`} defaultValue={value.end} aria-label={`${day.long} período ${period} fim`} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </details>
+  )
+}
 
 function Feedback({ state }: { state: ActionState }) {
   if (state.error) return <Alert>{state.error}</Alert>
@@ -36,31 +75,13 @@ export function AvailabilityForm({
   return (
     <form action={action} className="space-y-3">
       {WEEKDAYS.map((day) => (
-        <fieldset key={day.id} className="rounded-2xl border border-border bg-card p-4">
-          <legend className="px-1 text-sm font-medium">{day.long}</legend>
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {[1, 2].map((period) => {
-              const key = `${day.id}-${period}`
-              const value = initial[key] ?? { on: false, start: period === 1 ? "09:00" : "14:00", end: period === 1 ? "12:00" : "18:00" }
-              return (
-                <div key={period} className="rounded-xl bg-secondary/50 p-3">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name={`d${day.id}p${period}`} defaultChecked={value.on} className="h-4 w-4 accent-current" />
-                    Período {period}
-                  </label>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <Input type="time" name={`d${day.id}p${period}s`} defaultValue={value.start} />
-                    <Input type="time" name={`d${day.id}p${period}e`} defaultValue={value.end} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </fieldset>
+        <DayHours key={day.id} day={day} initial={initial} />
       ))}
       <p className="text-xs text-muted-foreground">Cada período precisa caber sessões de {sessionMinutes} minutos.</p>
       <Feedback state={state} />
-      <Button disabled={pending}>{pending ? "Salvando…" : "Salvar grade"}</Button>
+      <StickySubmit>
+        <Button disabled={pending}>{pending ? "Salvando…" : "Salvar grade"}</Button>
+      </StickySubmit>
     </form>
   )
 }
@@ -96,7 +117,40 @@ export function ExceptionForm() {
   )
 }
 
-export function ClientCreateForm({ disabled }: { disabled: boolean }) {
+export function ClientCreateEntry({ disabled }: { disabled: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <div className="hidden lg:block">
+        <ClientCreateForm disabled={disabled} />
+      </div>
+      <div className="lg:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="fixed inset-x-3 z-40 h-12 rounded-full bg-cta text-sm font-bold text-cta-foreground shadow-lg"
+          style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
+        >
+          Novo cliente
+        </button>
+        {open
+          ? createPortal(
+              <div className="fixed inset-0 z-[80]">
+                <button type="button" className="absolute inset-0 bg-[#10211e]/40" aria-label="Fechar cadastro" onClick={() => setOpen(false)} />
+                <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-card p-4" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
+                  <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
+                  <ClientCreateForm disabled={disabled} sticky={false} />
+                </div>
+              </div>,
+              document.body,
+            )
+          : null}
+      </div>
+    </>
+  )
+}
+
+export function ClientCreateForm({ disabled, sticky = true }: { disabled: boolean; sticky?: boolean }) {
   const [state, action, pending] = useActionState(createClient, {} as ActionState)
   return (
     <form action={action} className="grid gap-3 rounded-2xl border border-border bg-card p-4">
@@ -106,10 +160,10 @@ export function ClientCreateForm({ disabled }: { disabled: boolean }) {
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="E-mail">
-          <Input name="email" type="email" disabled={disabled} />
+          <Input name="email" type="email" inputMode="email" autoComplete="email" disabled={disabled} />
         </Field>
         <Field label="Telefone">
-          <Input name="phone" disabled={disabled} />
+          <Input name="phone" type="tel" inputMode="tel" autoComplete="tel" disabled={disabled} />
         </Field>
       </div>
       <Field label="Valor desta pessoa" hint="Em branco, usa o valor padrão da sessão.">
@@ -119,7 +173,13 @@ export function ClientCreateForm({ disabled }: { disabled: boolean }) {
         <Textarea name="privateNotes" disabled={disabled} />
       </Field>
       <Feedback state={state} />
-      <Button disabled={pending || disabled}>{disabled ? "Limite do plano atingido" : pending ? "Salvando…" : "Cadastrar"}</Button>
+      {sticky ? (
+        <StickySubmit>
+          <Button disabled={pending || disabled}>{disabled ? "Limite do plano atingido" : pending ? "Salvando…" : "Cadastrar"}</Button>
+        </StickySubmit>
+      ) : (
+        <Button className="w-full" disabled={pending || disabled}>{disabled ? "Limite do plano atingido" : pending ? "Salvando…" : "Cadastrar"}</Button>
+      )}
     </form>
   )
 }
@@ -140,10 +200,10 @@ export function ClientEditForm({
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="E-mail">
-          <Input name="email" type="email" defaultValue={client.email} />
+          <Input name="email" type="email" inputMode="email" autoComplete="email" defaultValue={client.email} />
         </Field>
         <Field label="Telefone">
-          <Input name="phone" defaultValue={client.phone} />
+          <Input name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={client.phone} />
         </Field>
       </div>
       <Field label="Valor desta pessoa" hint={`Em branco, cobra o padrão de ${defaultPrice}.`}>
@@ -153,7 +213,9 @@ export function ClientEditForm({
         <Textarea name="privateNotes" defaultValue={client.privateNotes} className="bg-secondary/40" />
       </Field>
       <Feedback state={state} />
-      <Button disabled={pending}>{pending ? "Salvando…" : "Salvar ficha"}</Button>
+      <StickySubmit>
+        <Button disabled={pending}>{pending ? "Salvando…" : "Salvar ficha"}</Button>
+      </StickySubmit>
     </form>
   )
 }
@@ -161,9 +223,11 @@ export function ClientEditForm({
 export function BookDayForm({
   times,
   clients,
+  defaultStartsAt,
 }: {
   times: { iso: string; label: string }[]
   clients: { id: string; name: string }[]
+  defaultStartsAt?: string
 }) {
   const [state, action, pending] = useActionState(bookForClient, {} as ActionState)
   if (times.length === 0 || clients.length === 0) return null
@@ -171,7 +235,7 @@ export function BookDayForm({
     <form action={action} className="grid gap-3 rounded-2xl border border-border bg-card p-4">
       <h2 className="font-serif text-2xl">Encaixar sessão</h2>
       <Field label="Horário livre">
-        <Select name="startsAt" defaultValue={times[0]?.iso}>
+        <Select name="startsAt" defaultValue={defaultStartsAt && times.some((time) => time.iso === defaultStartsAt) ? defaultStartsAt : times[0]?.iso}>
           {times.map((time) => (
             <option key={time.iso} value={time.iso}>
               {time.label}
@@ -237,7 +301,7 @@ export function ProfileForm({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Valor da sessão" hint="Em reais.">
-          <Input name="price" defaultValue={values.price} required />
+          <Input name="price" inputMode="decimal" defaultValue={values.price} required />
         </Field>
         <Field label="Duração">
           <Select name="sessionMinutes" defaultValue={String(values.sessionMinutes)}>
@@ -254,7 +318,9 @@ export function ProfileForm({
         <Input name="walletId" defaultValue={values.walletId} placeholder="wallet_..." />
       </Field>
       <Feedback state={state} />
-      <Button disabled={pending}>{pending ? "Salvando…" : "Salvar perfil"}</Button>
+      <StickySubmit>
+        <Button disabled={pending}>{pending ? "Salvando…" : "Salvar perfil"}</Button>
+      </StickySubmit>
     </form>
   )
 }
@@ -274,7 +340,7 @@ export function PackageForm({ clientId }: { clientId: string }) {
           <Input name="monthly" inputMode="decimal" placeholder="720,00" required />
         </Field>
         <Field label="Sessões">
-          <Input name="sessions" type="number" min={1} max={30} defaultValue={4} required />
+          <Input name="sessions" type="number" inputMode="numeric" min={1} max={30} defaultValue={4} required />
         </Field>
         <Field label="Próximo vencimento">
           <Input name="nextDue" type="date" required />

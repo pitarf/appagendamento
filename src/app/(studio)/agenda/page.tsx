@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { AgendaMobile, type AgendaItem } from "@/components/agenda-mobile"
 import { Alert, PageHeader } from "@/components/blocks"
 import { BookDayForm } from "@/components/pro-forms"
 import { CancelDialog } from "@/components/cancel-dialog"
@@ -8,7 +9,7 @@ import { appointmentStatusLabel } from "@/lib/labels"
 import { requestOrigin } from "@/lib/origin"
 import { loadSchedule } from "@/lib/schedule"
 import { requireProfessional } from "@/lib/session"
-import { addDays, saoPauloDate, weekdayOf } from "@/lib/time"
+import { addDays, saoPauloDate, TZ, weekdayOf, zonedTimeToUtc } from "@/lib/time"
 import { prisma } from "@/lib/db"
 import { cancelOwnAppointment, completeOwnAppointment } from "@/server/pro-actions"
 import { cn } from "@/lib/utils"
@@ -60,9 +61,32 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       </div>
 
       {visao === "dia" ? (
-        <DayColumn date={data} loaded={loaded} clients={clients} origin={origin} />
+        <>
+          <AgendaMobile
+            prevHref={href(addDays(data, -1))}
+            nextHref={href(addDays(data, 1))}
+            chips={Array.from({ length: 7 }, (_, index) => addDays(mondayOf(data), index)).map((date) => {
+              const at = zonedTimeToUtc(date, 12 * 60)
+              return {
+                date,
+                href: href(date, "dia"),
+                weekday: new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "narrow" }).format(at).replace(".", ""),
+                day: new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, day: "numeric" }).format(at),
+                active: date === data,
+              }
+            })}
+            off={Boolean(loaded?.days.find((day) => day.date === data)?.off)}
+            note={loaded?.days.find((day) => day.date === data)?.note ?? ""}
+            items={dayItems(data, loaded, origin)}
+            free={(loaded?.days.find((day) => day.date === data)?.times ?? []).filter((time) => time.available).map((time) => ({ iso: time.startsAt.toISOString(), label: formatTime(time.startsAt) }))}
+            clients={clients}
+          />
+          <div className="hidden lg:block">
+            <DayColumn date={data} loaded={loaded} clients={clients} origin={origin} />
+          </div>
+        </>
       ) : (
-        <div className="flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-7">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
           {days.map((date) => (
             <WeekColumn key={date} date={date} loaded={loaded} today={today} />
           ))}
@@ -70,6 +94,24 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       )}
     </div>
   )
+}
+
+function dayItems(date: string, loaded: Awaited<ReturnType<typeof loadSchedule>>, origin: string): AgendaItem[] {
+  return (loaded?.appointments ?? [])
+    .filter((appointment) => saoPauloDate(appointment.startsAt) === date)
+    .map((appointment) => ({
+      id: appointment.id,
+      time: formatTime(appointment.startsAt),
+      name: appointment.client.name,
+      price: formatBRL(appointment.priceCents),
+      status: appointmentStatusLabel(appointment.status),
+      tone: tone(appointment.status),
+      clientId: appointment.clientId,
+      pixHref: appointment.payment?.status === "PENDING" ? `/pagamento/${appointment.payment.id}` : null,
+      manageHref: `${origin}/consulta/${appointment.manageToken}`,
+      canComplete: appointment.status === "CONFIRMED",
+      canCancel: appointment.status !== "COMPLETED",
+    }))
 }
 
 function DayColumn({
@@ -135,7 +177,7 @@ function WeekColumn({
   const appointments = (loaded?.appointments ?? []).filter((appointment) => saoPauloDate(appointment.startsAt) === date)
   const free = day?.times.filter((time) => time.available).length ?? 0
   return (
-    <section className={cn("w-56 shrink-0 rounded-2xl border border-border bg-card p-3 md:w-auto", date === today && "border-primary")}>
+    <section className={cn("min-w-0 rounded-2xl border border-border bg-card p-3", date === today && "border-primary")}>
       <Link href={`/agenda?data=${date}&visao=dia`} className="block">
         <p className="text-sm font-medium">{dayTitle(date)}</p>
       </Link>

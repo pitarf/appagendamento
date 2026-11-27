@@ -12,7 +12,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const query = await searchParams
   const user = await prisma.user.findUnique({ where: { id: professional.userId } })
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl px-4 py-8">
+    <main className="mx-auto min-h-dvh max-w-2xl px-4 py-8 pb-28">
       {query.evento === "cadastro" ? <Track event="sign_up" /> : null}
       <Track event="start_trial" />
       <div className="mb-6 flex items-center justify-between">

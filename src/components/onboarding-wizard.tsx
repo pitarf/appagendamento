@@ -54,7 +54,7 @@ export function OnboardingWizard({ slug }: { slug: string }) {
             <Select name={`serviceMinutes${index}`} defaultValue="50">
               {[30, 40, 50, 60, 90].map((minutes) => <option key={minutes} value={minutes}>{minutes} min</option>)}
             </Select>
-            <Input name={`servicePrice${index}`} placeholder="180,00" defaultValue={index === 0 ? "180,00" : ""} />
+            <Input name={`servicePrice${index}`} inputMode="decimal" placeholder="180,00" defaultValue={index === 0 ? "180,00" : ""} />
             <Select name={`serviceMode${index}`} defaultValue="IN_PERSON">
               <option value="IN_PERSON">Presencial</option>
               <option value="ONLINE">Online</option>
@@ -65,8 +65,8 @@ export function OnboardingWizard({ slug }: { slug: string }) {
       <section className={step === 3 ? "space-y-3" : "hidden"}>
         <h1 className="text-4xl">Horários</h1>
         {[1, 2, 3, 4, 5].map((day) => (
-          <label key={day} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2 text-sm font-bold">
-            <span className="flex items-center gap-2"><input type="checkbox" name={`day${day}`} defaultChecked /> {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][day]}</span>
+          <label key={day} className="grid items-center gap-2 text-sm font-bold sm:grid-cols-[5.5rem_1fr_1fr]">
+            <span className="flex min-h-12 items-center gap-3"><input type="checkbox" name={`day${day}`} defaultChecked className="h-6 w-6" /> {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][day]}</span>
             <Input type="time" name={`start${day}`} defaultValue="09:00" />
             <Input type="time" name={`end${day}`} defaultValue="18:00" />
           </label>
@@ -74,16 +74,16 @@ export function OnboardingWizard({ slug }: { slug: string }) {
       </section>
       <section className={step === 4 ? "space-y-3" : "hidden"}>
         <h1 className="text-4xl">Regras e recebimento</h1>
-        <label className="block text-sm font-bold">Antecedência mínima (horas)<Input name="minNoticeHours" type="number" min={0} defaultValue={2} /></label>
-        <label className="block text-sm font-bold">Intervalo entre sessões (minutos)<Input name="bufferMinutes" type="number" min={0} defaultValue={10} /></label>
-        <label className="block text-sm font-bold">Cancelamento grátis até (horas antes)<Input name="cancelHours" type="number" min={0} defaultValue={12} /></label>
+        <label className="block space-y-1.5 text-sm font-bold">Antecedência mínima (horas)<Input name="minNoticeHours" type="number" inputMode="numeric" min={0} defaultValue={2} /></label>
+        <label className="block space-y-1.5 text-sm font-bold">Intervalo entre sessões (minutos)<Input name="bufferMinutes" type="number" inputMode="numeric" min={0} defaultValue={10} /></label>
+        <label className="block space-y-1.5 text-sm font-bold">Cancelamento grátis até (horas antes)<Input name="cancelHours" type="number" inputMode="numeric" min={0} defaultValue={12} /></label>
         <Textarea name="cancelPolicy" defaultValue="Cancelamento grátis até 12 horas antes. Depois disso, a sessão pode ser cobrada." />
         <label className="block text-sm font-bold">Carteira Asaas (walletId)<Input name="walletId" placeholder="Pode preencher depois" /></label>
       </section>
       {state.error ? <Alert>{state.error}</Alert> : null}
-      <div className="flex gap-2">
+      <div className="fixed inset-x-0 z-40 flex gap-2 border-t border-border bg-background/95 p-3 md:static md:border-0 md:bg-transparent md:p-0" style={{ bottom: "env(safe-area-inset-bottom)" }}>
         {step > 0 ? <Button type="button" variant="outline" onClick={() => setStep((value) => value - 1)}>Voltar</Button> : null}
-        {step < steps.length - 1 ? <Button type="button" onClick={() => setStep((value) => value + 1)}>Continuar</Button> : <Button disabled={pending}>{pending ? "Salvando…" : "Publicar agenda"}</Button>}
+        {step < steps.length - 1 ? <Button type="button" className="flex-1" onClick={() => setStep((value) => value + 1)}>Continuar</Button> : <Button className="flex-1" disabled={pending}>{pending ? "Salvando…" : "Publicar agenda"}</Button>}
       </div>
     </form>
   )

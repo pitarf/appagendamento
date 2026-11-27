@@ -52,7 +52,7 @@ export default async function PublicPage({
         <Link href="/"><Logo /></Link>
         <ThemeToggle />
       </header>
-      <main className="mx-auto max-w-3xl px-4 pb-16">
+      <main className="mx-auto max-w-3xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <section className="overflow-hidden rounded-3xl border border-border bg-card">
           <div className="h-24" style={{ background: professional.accent }} />
           <div className="px-5 pb-6">
@@ -78,9 +78,9 @@ export default async function PublicPage({
           <h2 className="font-serif text-3xl">Horários</h2>
           <p className="mt-2 text-sm text-muted-foreground">Ocupado significa que outra pessoa já ficou com aquele horário. A reserva trava o horário no mesmo instante, antes mesmo do Pix.</p>
           {professional.services.length > 1 ? (
-            <div className="mt-4 flex gap-2 overflow-x-auto">
+            <div className="mt-4 flex flex-wrap gap-2">
               {professional.services.map((item) => (
-                <Link key={item.id} href={`/p/${professional.slug}?servico=${item.id}`} className="shrink-0 rounded-full border border-border bg-card px-3 py-2 text-sm font-bold">
+                <Link key={item.id} href={`/p/${professional.slug}?servico=${item.id}`} className={`inline-flex min-h-12 items-center rounded-full border px-4 text-sm font-bold ${item.id === service?.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>
                   {item.name} · {formatBRL(item.priceCents)}
                 </Link>
               ))}

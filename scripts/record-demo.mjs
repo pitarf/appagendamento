@@ -92,11 +92,13 @@ async function demo(page, name) {
   await boot(page)
 }
 
-async function record({ file, width, height, profile, shows, run }) {
+async function record({ file, width, height, viewport, profile, shows, run }) {
   const browser = await chromium.launch({ headless: true })
+  const frame = viewport ?? { width, height }
   const context = await browser.newContext({
-    viewport: { width, height },
-    recordVideo: { dir: raw, size: { width, height } },
+    viewport: frame,
+    recordVideo: { dir: raw, size: frame },
+    locale: "pt-BR",
     deviceScaleFactor: 1,
   })
   await context.addInitScript(cursorScript)
@@ -111,7 +113,8 @@ async function record({ file, width, height, profile, shows, run }) {
     await browser.close()
     const webm = await video.path()
     const target = path.join(out, file)
-    execSync(`ffmpeg -y -i ${JSON.stringify(webm)} -c:v libx264 -pix_fmt yuv420p -movflags +faststart ${JSON.stringify(target)}`, { stdio: "ignore" })
+    const fit = viewport ? `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0xF4F8F7` : "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+    execSync(`ffmpeg -y -i ${JSON.stringify(webm)} -vf ${JSON.stringify(fit)} -c:v libx264 -pix_fmt yuv420p -movflags +faststart ${JSON.stringify(target)}`, { stdio: "ignore" })
     const duration = Number(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 ${JSON.stringify(target)}`).toString().trim())
     const entry = { file, seconds: Math.round(duration * 10) / 10, shows, profile, path: target }
     const index = clips.findIndex((item) => item.file === file)
@@ -377,11 +380,21 @@ async function verticalAgenda(page) {
 async function verticalPix(page) {
   await demo(page, "Marina Alves")
   await open(page, "/clientes")
-  const owing = page.getByRole("link", { name: /Lucas Ferreira/ })
-  await owing.click()
-  await page.waitForURL("**/clientes/**")
-  const pixLink = page.getByRole("link", { name: "Pix em aberto" }).first()
-  await pixLink.click()
+  const card = page.locator("article").filter({ hasText: "Lucas Ferreira" })
+  if (await card.count()) {
+    await card.getByRole("button", { name: "Ver mais" }).click()
+    await page.getByRole("link", { name: "Abrir ficha" }).click()
+  } else {
+    await page.getByRole("link", { name: /Lucas Ferreira/ }).click()
+  }
+  await page.waitForURL(/\/clientes\/.+/)
+  const pending = page.locator("article").filter({ hasText: "Aguardando Pix" }).first()
+  if (await pending.count()) {
+    await pending.getByRole("button", { name: "Ver mais" }).click()
+    await page.getByRole("link", { name: "Abrir Pix" }).click()
+  } else {
+    await page.getByRole("link", { name: "Pix em aberto" }).first().click()
+  }
   await page.waitForURL("**/pagamento/**")
   await boot(page)
   await hold(page, 1800)
@@ -389,12 +402,13 @@ async function verticalPix(page) {
 
 const desktop = { width: 1920, height: 1080 }
 const story = { width: 1080, height: 1920 }
+const phoneFrame = { width: 390, height: 844 }
 
 const jobs = [
   ["01-landing.mp4", desktop, "Nutricionista, psicóloga e personal", "Scroll completo da landing de venda, do hero aos preços e ao FAQ.", landing],
   ["02-onboarding-psicologa.mp4", desktop, "Psicóloga Clara Mendes", "Cadastro e onboarding: profissão, foto, página, serviço online, horários e publicação.", onboarding],
   ["03-nutricionista-agenda.mp4", desktop, "Nutricionista Rafael Costa", "Grade semanal, valor da sessão e a página pública do nutricionista.", nutri],
-  ["04-agendamento-mobile.mp4", story, "Cliente da psicóloga Marina Alves", "Reserva pelo link público no celular e o horário ficando ocupado.", bookMobile],
+  ["04-agendamento-mobile.mp4", story, "Cliente da psicóloga Marina Alves", "Reserva pelo link público no celular e o horário ficando ocupado.", bookMobile, phoneFrame],
   ["05-pix-sessao-e-pacote.mp4", desktop, "Psicóloga Marina Alves e a cliente Ana", "Pix da sessão confirmado no sandbox e criação do pacote mensal.", pix],
   ["06-painel-financeiro.mp4", desktop, "Psicóloga Marina Alves", "Receita do mês, clientes em dia e clientes em aberto.", financeiro],
   ["07-ficha-anotacao.mp4", desktop, "Psicóloga Marina Alves", "Ficha da Ana com a anotação privada.", ficha],
@@ -402,9 +416,9 @@ const jobs = [
   ["09-lembretes.mp4", desktop, "Psicóloga Marina Alves", "Lembretes de confirmação 24h e de vencimento.", lembretes],
   ["10-planos-trial.mp4", desktop, "Psicóloga Marina Alves", "Planos, anual com desconto e o teste de 14 dias.", planos],
   ["11-tema-claro-escuro.mp4", desktop, "Psicóloga Marina Alves", "Alternância do tema claro para o escuro e de volta.", tema],
-  ["12-reels-painel.mp4", story, "Psicóloga Marina Alves", "Versão vertical curta do painel, para Reels e Story.", verticalPainel],
-  ["12-reels-agendamento.mp4", story, "Cliente da psicóloga Marina Alves", "Versão vertical curta do link público e da escolha de horário.", verticalAgenda],
-  ["12-reels-pix.mp4", story, "Psicóloga Marina Alves", "Versão vertical curta do Pix de uma sessão em aberto.", verticalPix],
+  ["12-reels-painel.mp4", story, "Psicóloga Marina Alves", "Versão vertical curta do painel, para Reels e Story.", verticalPainel, phoneFrame],
+  ["12-reels-agendamento.mp4", story, "Cliente da psicóloga Marina Alves", "Versão vertical curta do link público e da escolha de horário.", verticalAgenda, phoneFrame],
+  ["12-reels-pix.mp4", story, "Psicóloga Marina Alves", "Versão vertical curta do Pix de uma sessão em aberto.", verticalPix, phoneFrame],
 ]
 
 writeFileSync(path.join(out, "foto-psi.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAAAPElEQVR4nO3BMQEAAADCoPVP7WsIoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG8uLAAABV0MBwAAAABJRU5ErkJggg==", "base64"))
@@ -412,11 +426,11 @@ writeFileSync(path.join(out, "foto-psi.png"), Buffer.from("iVBORw0KGgoAAAANSUhEU
 const from = process.env.FROM || ""
 const only = (process.env.ONLY || "").split(",").map((item) => item.trim()).filter(Boolean)
 await paletteBoard()
-for (const [file, size, profile, shows, run] of jobs) {
+for (const [file, size, profile, shows, run, viewport] of jobs) {
   if (only.length && !only.includes(file)) continue
   if (from && file < from) continue
   try {
-    await record({ file, width: size.width, height: size.height, profile, shows, run })
+    await record({ file, width: size.width, height: size.height, viewport, profile, shows, run })
   } catch (error) {
     console.error("falhou", file, error instanceof Error ? error.message.split("\n")[0] : error)
   }

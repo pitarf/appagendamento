@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Alert, PageHeader } from "@/components/blocks"
+import { DetailSheet } from "@/components/detail-sheet"
 import { ClientEditForm, PackageForm } from "@/components/pro-forms"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -64,24 +65,47 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <ul className="mt-3 space-y-3">
               {client.appointments.length === 0 ? <li className="text-sm text-muted-foreground">Nenhuma sessão ainda.</li> : null}
               {client.appointments.map((appointment) => (
-                <li key={appointment.id} className="text-sm">
-                  <p>{formatDateTime(appointment.startsAt)} · {formatBRL(appointment.priceCents)}</p>
-                  <p className="text-muted-foreground">
-                    {appointmentStatusLabel(appointment.status)}
-                    {appointment.payment?.status === "PENDING" ? <> · <Link className="text-primary" href={`/pagamento/${appointment.payment.id}`}>Pix em aberto</Link></> : null}
-                  </p>
+                <li key={appointment.id}>
+                  <div className="md:hidden">
+                    <DetailSheet
+                      title={formatDateTime(appointment.startsAt)}
+                      summary={
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-bold">{formatDateTime(appointment.startsAt)}</p>
+                            <Badge tone={appointment.status === "PENDING_PAYMENT" ? "warn" : appointment.status === "COMPLETED" ? "ok" : "primary"}>{appointmentStatusLabel(appointment.status)}</Badge>
+                          </div>
+                          <p className="text-sm">{formatBRL(appointment.priceCents)}</p>
+                        </div>
+                      }
+                    >
+                      <p>{appointmentStatusLabel(appointment.status)} · {formatBRL(appointment.priceCents)}</p>
+                      {appointment.payment?.status === "PENDING" ? <Button asChild><Link href={`/pagamento/${appointment.payment.id}`}>Abrir Pix</Link></Button> : <p className="text-sm text-muted-foreground">Sem Pix em aberto.</p>}
+                    </DetailSheet>
+                  </div>
+                  <div className="hidden text-sm md:block">
+                    <p>{formatDateTime(appointment.startsAt)} · {formatBRL(appointment.priceCents)}</p>
+                    <p className="text-muted-foreground">
+                      {appointmentStatusLabel(appointment.status)}
+                      {appointment.payment?.status === "PENDING" ? <> · <Link className="text-primary" href={`/pagamento/${appointment.payment.id}`}>Pix em aberto</Link></> : null}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
           </section>
           <section className="rounded-2xl border border-border bg-card p-4">
             <h2 className="font-serif text-2xl">Pacotes</h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-3 space-y-3 text-sm">
               {client.packages.length === 0 ? <li className="text-muted-foreground">Nenhum pacote recorrente.</li> : null}
               {client.packages.map((item) => (
-                <li key={item.id}>
-                  {item.title} · {formatBRL(item.monthlyCents)} · {item.sessionsPerMonth} sessões
-                  {item.nextDueAt ? ` · vence ${formatDateTime(item.nextDueAt)}` : ""}
+                <li key={item.id} className="rounded-2xl bg-secondary px-4 py-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-bold">{item.title}</p>
+                    <Badge tone={item.status === "ACTIVE" ? "ok" : "neutral"}>{item.status === "ACTIVE" ? "Ativo" : item.status}</Badge>
+                  </div>
+                  <p className="mt-1">{formatBRL(item.monthlyCents)} · {item.sessionsPerMonth} sessões</p>
+                  <p className="text-muted-foreground">{item.nextDueAt ? `Próximo vencimento ${formatDateTime(item.nextDueAt)}` : "Sem vencimento"}</p>
                 </li>
               ))}
             </ul>

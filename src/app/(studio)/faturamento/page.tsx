@@ -1,5 +1,6 @@
 import { Track } from "@/components/analytics"
 import { Alert, Notice, PageHeader } from "@/components/blocks"
+import { Badge } from "@/components/ui/badge"
 import { annualTotal, catalogPlan, planCatalog, trialDaysLeft, accessOf } from "@/lib/billing"
 import { prisma } from "@/lib/db"
 import { formatBRL, formatDateTime } from "@/lib/format"
@@ -44,7 +45,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <h2 className="text-2xl">{plan.name}</h2>
             <p className="mt-1 text-sm text-muted-foreground">Até {plan.maxClients} clientes. {plan.description}</p>
             <p className="mt-3 tabular-nums">{formatBRL(plan.monthlyPriceCents)}/mês ou {formatBRL(annualTotal(plan.monthlyPriceCents, plan.annualDiscountPercent))}/ano</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
               <Pay plan={plan.id} interval="MONTHLY" method="PIX" label="Pix mensal" />
               <Pay plan={plan.id} interval="YEARLY" method="PIX" label="Pix anual" />
               <Pay plan={plan.id} interval="MONTHLY" method="CREDIT_CARD" label="Cartão mensal" />
@@ -57,8 +58,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         <ul className="mt-3 space-y-2 text-sm">
           {invoices.length === 0 ? <li className="text-muted-foreground">Nenhuma cobrança ainda. O teste não gera fatura.</li> : null}
           {invoices.map((invoice) => (
-            <li key={invoice.id} className="rounded-2xl border border-border bg-card px-4 py-3">
-              {invoice.planCode} · {invoice.billingInterval === "YEARLY" ? "anual" : "mensal"} · {formatBRL(invoice.amountCents)} · {invoice.status === "PAID" ? "pago" : "em aberto"}
+            <li key={invoice.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+              <span>{invoice.planCode} · {invoice.billingInterval === "YEARLY" ? "anual" : "mensal"} · {formatBRL(invoice.amountCents)}</span>
+              <Badge tone={invoice.status === "PAID" ? "ok" : "warn"}>{invoice.status === "PAID" ? "Pago" : "Em aberto"}</Badge>
             </li>
           ))}
         </ul>
@@ -73,7 +75,7 @@ function Pay({ plan, interval, method, label }: { plan: string; interval: string
       <input type="hidden" name="plan" value={plan} />
       <input type="hidden" name="interval" value={interval} />
       <input type="hidden" name="method" value={method} />
-      <button className="inline-flex h-11 items-center rounded-full border border-border px-3 text-sm font-bold hover:bg-accent" type="submit">{label}</button>
+      <button className="inline-flex h-12 w-full items-center justify-center rounded-full border border-border px-3 text-sm font-bold hover:bg-accent sm:w-auto" type="submit">{label}</button>
     </form>
   )
 }

@@ -1,7 +1,9 @@
 import Link from "next/link"
 import { Alert, PageHeader, Stat } from "@/components/blocks"
+import { DetailSheet } from "@/components/detail-sheet"
 import { CopyButton } from "@/components/copy-button"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { prisma } from "@/lib/db"
 import { formatBRL, formatDateTime } from "@/lib/format"
 import { openBalanceCents } from "@/lib/money"
@@ -45,6 +47,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     }
   })
   const owing = rows.filter((row) => row.owing)
+  const nextAppointments = await prisma.appointment.findMany({
+    where: { professionalId: professional.id, startsAt: { gte: new Date() }, status: { not: "CANCELLED" } },
+    orderBy: { startsAt: "asc" },
+    select: { clientId: true, startsAt: true },
+  })
+  const nextByClient = new Map<string, Date>()
+  for (const appointment of nextAppointments) {
+    if (!nextByClient.has(appointment.clientId)) nextByClient.set(appointment.clientId, appointment.startsAt)
+  }
   const upcoming = await prisma.appointment.findMany({
     where: { professionalId: professional.id, startsAt: { gte: new Date() }, status: { not: "CANCELLED" } },
     include: { client: { select: { id: true, name: true } } },
@@ -78,15 +89,56 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <section className="mt-8">
         <h2 className="font-serif text-2xl">Valor por cliente</h2>
-        <ul className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-          {rows.map((row) => (
-            <li key={row.id} className="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-4">
-              <Link href={`/clientes/${row.id}`} className="font-medium hover:text-primary">{row.name}</Link>
-              <span className="text-sm text-muted-foreground">{formatBRL(row.price)} / sessão</span>
-              {row.owing ? <Badge tone="warn">Em aberto · {formatBRL(row.balance)}</Badge> : <Badge tone="ok">Em dia</Badge>}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3 space-y-3 md:hidden">
+          {rows.map((row) => {
+            const next = nextByClient.get(row.id)
+            return (
+              <DetailSheet
+                key={row.id}
+                title={row.name}
+                summary={
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-lg font-bold">{row.name}</p>
+                      {row.owing ? <Badge tone="warn">Em aberto</Badge> : <Badge tone="ok">Em dia</Badge>}
+                    </div>
+                    <p className="text-sm">{formatBRL(row.price)} por sessão{row.owing ? ` · aberto ${formatBRL(row.balance)}` : ""}</p>
+                    <p className="text-sm text-muted-foreground">{next ? `Próxima sessão ${formatDateTime(next)}` : "Sem sessão marcada"}</p>
+                  </div>
+                }
+              >
+                <p>{row.owing ? `Em aberto ${formatBRL(row.balance)}` : "Nada em aberto"}</p>
+                <p>{next ? formatDateTime(next) : "Sem sessão marcada"}</p>
+                <Button asChild><Link href={`/clientes/${row.id}`}>Abrir ficha</Link></Button>
+              </DetailSheet>
+            )
+          })}
+        </div>
+        <div className="mt-3 hidden overflow-hidden rounded-3xl border border-border bg-card md:block">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 font-bold">Nome</th>
+                <th className="px-4 py-3 font-bold">Valor</th>
+                <th className="px-4 py-3 font-bold">Próxima sessão</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const next = nextByClient.get(row.id)
+                return (
+                  <tr key={row.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-3"><Link href={`/clientes/${row.id}`} className="font-bold hover:text-primary">{row.name}</Link></td>
+                    <td className="px-4 py-3 tabular-nums">{formatBRL(row.price)}</td>
+                    <td className="px-4 py-3">{next ? formatDateTime(next) : "—"}</td>
+                    <td className="px-4 py-3">{row.owing ? <Badge tone="warn">Em aberto · {formatBRL(row.balance)}</Badge> : <Badge tone="ok">Em dia</Badge>}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">

@@ -52,7 +52,7 @@ export default async function ManagePage({
         <Link href={`/p/${appointment.professional.slug}`}><Logo /></Link>
         <ThemeToggle />
       </header>
-      <main className="mx-auto max-w-xl px-4 pb-16">
+      <main className="mx-auto max-w-xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{appointment.professional.professionLabel}</p>
         <h1 className="mt-2 font-serif text-4xl">Sua sessão com {appointment.professional.user.name}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -63,7 +63,7 @@ export default async function ManagePage({
         {query.reagendada ? <div className="mt-4"><Notice>Horário atualizado.</Notice></div> : null}
         {cancelled ? <div className="mt-4"><Notice>Sessão cancelada. O horário voltou para a agenda.</Notice></div> : null}
         {appointment.payment?.status === "PENDING" && !cancelled ? (
-          <Link href={`/pagamento/${appointment.payment.id}`} className="mt-6 inline-flex h-11 items-center rounded-full bg-cta px-4 text-sm font-bold text-cta-foreground">
+          <Link href={`/pagamento/${appointment.payment.id}`} className="mt-6 inline-flex h-12 items-center rounded-full bg-cta px-4 text-sm font-bold text-cta-foreground">
             Pagar Pix
           </Link>
         ) : null}
